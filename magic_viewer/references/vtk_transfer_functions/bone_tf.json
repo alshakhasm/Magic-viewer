@@ -1,0 +1,46 @@
+{
+  "_comment": "VTK Transfer Function - Bone Preset",
+  "_source": "3D Slicer / VTK Documentation",
+  "_license": "Apache 2.0",
+  "_purpose": "Bone visualization transfer function",
+  "preset_name": "Bone",
+  "description": "CT volume rendering preset optimized for bone visualization",
+  
+  "color_transfer_function": {
+    "comment": "Maps intensity values to colors",
+    "points": [
+      {"intensity": 0, "color": [0, 0, 0], "note": "Background - black"},
+      {"intensity": 150, "color": [0.8, 0.6, 0.4], "note": "Bone - tan/beige"},
+      {"intensity": 200, "color": [1.0, 0.95, 0.9], "note": "Dense bone - white"},
+      {"intensity": 255, "color": [1.0, 1.0, 1.0], "note": "Very dense - bright white"}
+    ]
+  },
+  
+  "opacity_transfer_function": {
+    "comment": "Maps intensity values to opacity (0=transparent, 1=opaque)",
+    "points": [
+      {"intensity": 0, "opacity": 0.0, "note": "Background transparent"},
+      {"intensity": 100, "opacity": 0.0, "note": "Soft tissue transparent"},
+      {"intensity": 150, "opacity": 0.3, "note": "Bone starting to appear"},
+      {"intensity": 200, "opacity": 0.8, "note": "Dense bone visible"},
+      {"intensity": 255, "opacity": 1.0, "note": "Very dense opaque"}
+    ]
+  },
+  
+  "volume_properties": {
+    "window_level": 400,
+    "window_width": 1500,
+    "ambient": 0.1,
+    "diffuse": 0.9,
+    "specular": 0.2,
+    "specular_power": 10
+  },
+  
+  "lighting": {
+    "enabled": true,
+    "ambient_coefficient": 0.1,
+    "diffuse_coefficient": 0.9,
+    "specular_coefficient": 0.2,
+    "position": [1, 1, 1]
+  }
+}

@@ -1,0 +1,350 @@
+# Dark Theme Stylesheet for PySide6/PyQt5
+# SOURCE: Qt Documentation + Community Examples
+# PURPOSE: Reference for dark theme styling
+# ADAPTED FOR: Magic Viewer dark theme
+
+dark_theme_stylesheet = """
+/* MAIN WINDOW */
+QMainWindow {
+    background-color: #1e1e1e;
+    color: #e0e0e0;
+}
+
+QWidget {
+    background-color: #1e1e1e;
+    color: #e0e0e0;
+}
+
+/* GROUP BOXES */
+QGroupBox {
+    border: 1px solid #3c3c3c;
+    border-radius: 6px;
+    margin-top: 10px;
+    padding-top: 10px;
+    color: #ffffff;
+    font-weight: bold;
+    font-size: 12px;
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    left: 10px;
+    padding: 0 5px 0 5px;
+}
+
+/* BUTTONS */
+QPushButton {
+    background-color: #0e639c;
+    color: #ffffff;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 11px;
+    min-height: 36px;
+}
+
+QPushButton:hover {
+    background-color: #1177bb;
+}
+
+QPushButton:pressed {
+    background-color: #0a4a7f;
+}
+
+QPushButton:focus {
+    outline: 2px solid #569cd6;
+    outline-offset: 2px;
+}
+
+/* COMBO BOXES */
+QComboBox {
+    background-color: #2d2d2d;
+    color: #e0e0e0;
+    border: 1px solid #3c3c3c;
+    border-radius: 4px;
+    padding: 6px 8px;
+    font-size: 11px;
+    min-height: 32px;
+}
+
+QComboBox:hover {
+    border: 1px solid #0e639c;
+}
+
+QComboBox::drop-down {
+    border: none;
+    width: 20px;
+}
+
+QComboBox::down-arrow {
+    image: none;
+    color: #e0e0e0;
+}
+
+/* CHECKBOXES */
+QCheckBox {
+    color: #e0e0e0;
+    spacing: 8px;
+    font-size: 11px;
+}
+
+QCheckBox::indicator {
+    width: 18px;
+    height: 18px;
+    border-radius: 3px;
+    border: 1px solid #3c3c3c;
+    background-color: #2d2d2d;
+}
+
+QCheckBox::indicator:hover {
+    border: 1px solid #0e639c;
+}
+
+QCheckBox::indicator:checked {
+    background-color: #0e639c;
+    border: 1px solid #0e639c;
+}
+
+/* LABELS */
+QLabel {
+    color: #e0e0e0;
+    font-size: 11px;
+}
+
+/* SCROLL BARS */
+QScrollBar:vertical {
+    width: 12px;
+    background-color: #1e1e1e;
+}
+
+QScrollBar::handle:vertical {
+    background-color: #3c3c3c;
+    border-radius: 6px;
+    min-height: 20px;
+}
+
+QScrollBar::handle:vertical:hover {
+    background-color: #4c4c4c;
+}
+
+QScrollBar::add-line:vertical,
+QScrollBar::sub-line:vertical {
+    border: none;
+    background: none;
+}
+
+/* SPLITTER */
+QSplitter::handle:horizontal {
+    width: 4px;
+    background-color: #2d2d2d;
+}
+
+QSplitter::handle:horizontal:hover {
+    background-color: #0e639c;
+}
+
+/* MENU BAR */
+QMenuBar {
+    background-color: #1e1e1e;
+    color: #e0e0e0;
+    border-bottom: 1px solid #3c3c3c;
+}
+
+QMenuBar::item:selected {
+    background-color: #0e639c;
+}
+
+/* MENU */
+QMenu {
+    background-color: #2d2d2d;
+    color: #e0e0e0;
+    border: 1px solid #3c3c3c;
+}
+
+QMenu::item:selected {
+    background-color: #0e639c;
+}
+
+/* STATUS BAR */
+QStatusBar {
+    background-color: #1e1e1e;
+    color: #999999;
+    border-top: 1px solid #3c3c3c;
+}
+
+/* DIALOG */
+QDialog {
+    background-color: #1e1e1e;
+    color: #e0e0e0;
+}
+
+QDialogButtonBox {
+    background-color: #1e1e1e;
+}
+
+/* LINE EDIT */
+QLineEdit {
+    background-color: #2d2d2d;
+    color: #e0e0e0;
+    border: 1px solid #3c3c3c;
+    border-radius: 4px;
+    padding: 6px 8px;
+}
+
+QLineEdit:focus {
+    border: 1px solid #0e639c;
+}
+
+/* TEXT EDIT */
+QTextEdit {
+    background-color: #2d2d2d;
+    color: #e0e0e0;
+    border: 1px solid #3c3c3c;
+    border-radius: 4px;
+}
+
+QTextEdit:focus {
+    border: 1px solid #0e639c;
+}
+
+/* SPIN BOX */
+QSpinBox,
+QDoubleSpinBox {
+    background-color: #2d2d2d;
+    color: #e0e0e0;
+    border: 1px solid #3c3c3c;
+    border-radius: 4px;
+    padding: 6px 8px;
+}
+
+/* TREE WIDGET */
+QTreeWidget {
+    background-color: #2d2d2d;
+    color: #e0e0e0;
+    border: 1px solid #3c3c3c;
+}
+
+QTreeWidget::item:selected {
+    background-color: #0e639c;
+}
+
+QTreeWidget::item:hover {
+    background-color: #3c3c3c;
+}
+
+/* LIST WIDGET */
+QListWidget {
+    background-color: #2d2d2d;
+    color: #e0e0e0;
+    border: 1px solid #3c3c3c;
+}
+
+QListWidget::item:selected {
+    background-color: #0e639c;
+}
+
+QListWidget::item:hover {
+    background-color: #3c3c3c;
+}
+
+/* TABLE WIDGET */
+QTableWidget {
+    background-color: #2d2d2d;
+    color: #e0e0e0;
+    border: 1px solid #3c3c3c;
+}
+
+QTableWidget::item:selected {
+    background-color: #0e639c;
+}
+
+QHeaderView::section {
+    background-color: #1e1e1e;
+    color: #e0e0e0;
+    border: none;
+    padding: 4px;
+}
+
+/* TAB WIDGET */
+QTabWidget::pane {
+    border: 1px solid #3c3c3c;
+    background-color: #1e1e1e;
+}
+
+QTabBar::tab {
+    background-color: #2d2d2d;
+    color: #999999;
+    padding: 8px 20px;
+    border: none;
+}
+
+QTabBar::tab:selected {
+    background-color: #0e639c;
+    color: #ffffff;
+}
+
+QTabBar::tab:hover {
+    background-color: #3c3c3c;
+}
+"""
+
+# USAGE IN CODE:
+"""
+from PySide6.QtWidgets import QApplication
+
+app = QApplication(sys.argv)
+app.setStyleSheet(dark_theme_stylesheet)
+"""
+
+# COLOR REFERENCE:
+color_palette = {
+    "primary_blue": "#0e639c",
+    "primary_hover": "#1177bb",
+    "primary_active": "#0a4a7f",
+    "dark_bg": "#1e1e1e",
+    "surface": "#2d2d2d",
+    "border": "#3c3c3c",
+    "text": "#e0e0e0",
+    "text_secondary": "#999999",
+    "success": "#4ec9b0",
+    "warning": "#ce9178",
+    "error": "#f48771",
+    "accent": "#569cd6",
+}
+
+# LEARNING NOTES:
+"""
+STYLESHEET CONCEPTS:
+
+1. SELECTORS
+   - QMainWindow, QWidget - all widgets
+   - QWidget:hover, :pressed, :focus - states
+   - QScrollBar:vertical, :horizontal - specific
+
+2. PROPERTIES
+   - background-color: Background
+   - color: Text color
+   - border: Border style
+   - padding: Internal spacing
+   - margin: External spacing
+   - border-radius: Corner rounding
+
+3. SUB-ELEMENTS
+   - ::title - Title within GroupBox
+   - ::handle - Scroll bar handle
+   - ::item - List/tree items
+   - ::pane - Tab pane
+
+4. PSEUDO-STATES
+   - :hover - Mouse over
+   - :pressed - Mouse clicked
+   - :focus - Keyboard focus
+   - :selected - Selected item
+   - :checked - Checked checkbox
+
+5. HIERARCHY
+   - More specific selectors override
+   - State selectors more specific than base
+   - !important can force (not recommended)
+"""

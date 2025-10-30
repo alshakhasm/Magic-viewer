@@ -1,0 +1,420 @@
+✨ REFERENCES FOLDER - COMPLETE OVERVIEW ✨
+
+═══════════════════════════════════════════════════════════════════════════════
+
+PURPOSE
+───────────────────────────────────────────────────────────────────────────────
+
+The references folder contains study materials and code examples for learning
+and implementing Medical Imaging features in Magic Viewer.
+
+You're studying, borrowing, and rewriting - NOT using directly in production.
+
+STRUCTURE
+───────────────────────────────────────────────────────────────────────────────
+
+magic_viewer/references/
+│
+├── 📚 DOCUMENTATION
+│   ├── README.md                    What this folder is for
+│   ├── REFERENCE_GUIDE.md           How to create references
+│   └── HOW_TO_USE.md               Complete usage guide
+│
+├── 🎨 VTK TRANSFER FUNCTIONS
+│   ├── bone_tf.json                Bone preset configuration
+│   ├── soft_tf.json                Soft tissue preset configuration
+│   └── transfer_function_loader.py Complete loader implementation
+│
+├── 🔧 PYVISTA CLIPPING
+│   └── pyvista_clip_plane_example.py Interactive clipping patterns
+│
+└── 🎯 UI SAMPLES
+    ├── qt_sidebar_layout.py         Sidebar layout patterns
+    └── dark_theme.qss              Qt dark theme stylesheet
+
+FILES CREATED: 11
+───────────────────────────────────────────────────────────────────────────────
+
+DOCUMENTATION (4 files)
+
+1. README.md (348 lines)
+   ├── What goes in references
+   ├── Workflow steps
+   ├── Reference structure
+   ├── Best practices
+   └── Learning resources
+
+2. REFERENCE_GUIDE.md (242 lines)
+   ├── Complete guide to creating references
+   ├── Step-by-step workflow
+   ├── How to give credit
+   ├── Integration process
+   └── Quality checklist
+
+3. HOW_TO_USE.md (285 lines)
+   ├── What was created
+   ├── Files explained
+   ├── Learning paths
+   ├── Integration examples
+   ├── Next steps
+   └── Tips for success
+
+4. slicer_transfer_functions.md (300+ lines)
+   ├── What are transfer functions
+   ├── Slicer architecture patterns
+   ├── Preset JSON structure
+   ├── How Slicer applies presets
+   ├── Common preset definitions
+   ├── Window/Level concept
+   ├── Best practices from Slicer
+   ├── Integration strategy for Magic Viewer
+   └── Learning checklist
+   
+   PURPOSE: Learn how 3D Slicer implements presets before coding
+
+VTK TRANSFER FUNCTIONS (3 files)
+
+4. bone_tf.json (45 lines)
+   ├── Color transfer function points
+   ├── Opacity transfer function points
+   ├── Volume properties (window/level)
+   └── Lighting configuration
+   
+   PURPOSE: Learn how VTK transfer functions work for bone visualization
+
+5. soft_tf.json (36 lines)
+   ├── Soft tissue color curves
+   ├── Soft tissue opacity curves
+   ├── Different properties than bone
+   └── Same structure as bone preset
+   
+   PURPOSE: Compare different visualization presets
+
+6. transfer_function_loader.py (94 lines)
+   ├── Load transfer functions from JSON
+   ├── Create VTK color transfer function
+   ├── Create VTK opacity (piecewise) function
+   ├── Apply to VTK mapper
+   ├── Helper convenience methods
+   └── Usage examples
+   
+   PURPOSE: Ready-to-adapt implementation for view_presets.py
+
+PYVISTA CLIPPING (1 file)
+
+8. pyvista_clip_plane_example.py (167 lines)
+   ├── Basic plane clipping example
+   ├── Box clipping example
+   ├── Multiple plane clipping
+   ├── Interactive clipper class
+   ├── Learning notes
+   ├── Adaptation steps
+   └── Example usage
+   
+   PURPOSE: Study before implementing clipping.py
+
+VTK SLICE PLANE INTERACTION (1 file)
+
+10. vtk_slice_plane_interaction.py (350+ lines)
+   ├── Basic slice plane class
+   ├── Interactive slice plane class
+   ├── Multiple orthogonal slices
+   ├── SliceNode bookmark class
+   ├── Usage examples
+   ├── Learning notes
+   └── Magic Viewer integration pattern
+   
+   PURPOSE: Learn slice plane patterns for slice_nodes.py implementation
+
+UI SAMPLES (2 files)
+
+9. qt_sidebar_layout.py (215 lines)
+   ├── Basic sidebar structure pattern
+   ├── GroupBox organization pattern
+   ├── Layout tips and best practices
+   ├── Example sidebar widget
+   ├── Learning checklist
+   └── Implementation guide
+   
+   PURPOSE: Reference for sidebar UI patterns (already used in ui_layout.py)
+
+11. dark_theme.qss (400+ lines)
+   ├── Complete Qt stylesheet for dark theme
+   ├── All widget types covered
+   ├── Color palette reference
+   ├── Pseudo-state examples
+   ├── Styling concepts explained
+   ├── Usage examples
+   └── Learning notes
+   
+   PURPOSE: Learn Qt/QSS styling concepts
+
+WORKFLOW: STUDY → UNDERSTAND → ADAPT → INTEGRATE
+───────────────────────────────────────────────────────────────────────────────
+
+PHASE 1: STUDY
+  1. Read reference file
+  2. Understand each line
+  3. Learn the pattern
+  4. Make notes
+
+PHASE 2: UNDERSTAND  
+  1. Why is this pattern used?
+  2. What problems does it solve?
+  3. How does it work?
+  4. When would you use it?
+
+PHASE 3: ADAPT
+  1. Rewrite for Magic Viewer context
+  2. Keep the core pattern
+  3. Change variable names, styling
+  4. Add Magic Viewer-specific features
+
+PHASE 4: INTEGRATE
+  1. Move working code to main module
+  2. Remove reference file
+  3. Test thoroughly
+  4. Update documentation
+
+READY-TO-USE REFERENCES
+───────────────────────────────────────────────────────────────────────────────
+
+✅ TRANSFER FUNCTIONS
+   Status: Ready to study and integrate
+   Next Step: 
+     1. Read slicer_transfer_functions.md
+     2. Study bone_tf.json structure
+     3. Study transfer_function_loader.py
+     4. Implement in view_presets.py
+     5. Test bone and soft tissue presets
+
+✅ SLICE PLANES
+   Status: Ready to study
+   Next Step:
+     1. Study vtk_slice_plane_interaction.py
+     2. Understand BasicSlicePlane and InteractiveSlicePlane
+     3. Understand SliceNode bookmark pattern
+     4. Implement in slice_nodes.py
+     5. Create "Create Slice" button in UI
+     6. Test slice plane interaction
+
+✅ PYVISTA CLIPPING
+   Status: Ready to study
+   Next Step:
+     1. Study pyvista_clip_plane_example.py
+     2. Understand InteractiveClipper class
+     3. Implement in clipping.py
+     4. Create UI controls
+     5. Test clipping functionality
+
+✅ QT SIDEBAR LAYOUT
+   Status: Already implemented in ui_layout.py
+   Next Step:
+     1. Review qt_sidebar_layout.py
+     2. Understand patterns used
+     3. Could customize further if needed
+
+✅ DARK THEME STYLESHEET
+   Status: Reference available
+   Next Step:
+     1. Study dark_theme.qss
+     2. Learn QSS concepts
+     3. Customize as needed
+     4. Reference: spec_kit_integration.py uses similar
+
+LEARNING PATHS
+───────────────────────────────────────────────────────────────────────────────
+
+PATH 1: VTK VOLUME RENDERING
+  Step 1: Read slicer_transfer_functions.md
+  Step 2: Read bone_tf.json
+  Step 3: Study transfer_function_loader.py
+  Step 4: Understand VTK color/opacity functions
+  Step 5: Implement in view_presets.py
+  Step 6: Load and test bone preset
+  Expected Duration: 3-4 hours
+
+PATH 2: SLICE PLANE INTERACTION
+  Step 1: Study vtk_slice_plane_interaction.py
+  Step 2: Understand BasicSlicePlane and InteractiveSlicePlane
+  Step 3: Understand SliceNode bookmark pattern
+  Step 4: Implement in slice_nodes.py
+  Step 5: Add "Create Slice" button to UI
+  Step 6: Test slice interaction
+  Expected Duration: 2-3 hours
+
+PATH 3: PYVISTA CLIPPING
+  Step 1: Study pyvista_clip_plane_example.py
+  Step 2: Understand plane clipping concepts
+  Step 3: Learn InteractiveClipper pattern
+  Step 4: Implement in clipping.py
+  Step 5: Test clipping planes
+  Expected Duration: 2-3 hours
+
+INTEGRATION EXAMPLES
+───────────────────────────────────────────────────────────────────────────────
+
+EXAMPLE 1: BONE PRESET IMPLEMENTATION
+
+Reference Code (transfer_function_loader.py):
+────────────────────────────────────────────
+def apply_to_mapper(mapper, json_path):
+    config = load_from_json(json_path)
+    ctf = create_color_transfer_function(config)
+    otf = create_opacity_transfer_function(config)
+    mapper.SetLookupTable(ctf)
+    mapper.SetScalarOpacityFunction(otf)
+
+Adapted Code (view_presets.py):
+────────────────────────────────
+class BonePreset:
+    def apply(self, volume_mapper):
+        loader = TransferFunctionLoader()
+        loader.apply_to_mapper(
+            volume_mapper, 
+            'references/vtk_transfer_functions/bone_tf.json'
+        )
+
+Then Move to Production (viewer_core.py):
+───────────────────────────────────────────
+def apply_bone_preset(self):
+    self.bone_preset.apply(self.mapper)
+    self.current_preset = "Bone"
+
+EXAMPLE 2: CLIPPING PLANES IMPLEMENTATION
+
+Reference Code (pyvista_clip_plane_example.py):
+────────────────────────────────────────────────
+class InteractiveClipper:
+    def add_plane(self, origin, normal):
+        self.active_clips.append({'origin': origin, 'normal': normal})
+        self._update_clipped_mesh()
+
+Adapted Code (clipping.py):
+──────────────────────────
+class ClippingTool:
+    def __init__(self, mesh):
+        self.clipper = InteractiveClipper(mesh)
+    
+    def add_clip_plane(self, position, normal):
+        self.clipper.add_plane(position, normal)
+        return self.clipper.get_clipped_mesh()
+
+Then Use in Main (viewer_core.py):
+──────────────────────────────────
+def add_clipping_plane(self, position, normal):
+    clipped = self.clipping_tool.add_clip_plane(position, normal)
+    self.plotter.add_mesh(clipped)
+
+TIPS FOR SUCCESS
+───────────────────────────────────────────────────────────────────────────────
+
+DO:
+  ✓ Read the code carefully
+  ✓ Understand before copying
+  ✓ Add comments explaining changes
+  ✓ Test small pieces first
+  ✓ Document what you learned
+  ✓ Give credit to original source
+  ✓ Keep references organized
+  ✓ Use references as learning tools
+
+DON'T:
+  ✗ Copy/paste without understanding
+  ✗ Use references in production code
+  ✗ Skip the understanding phase
+  ✗ Mix reference and production code
+  ✗ Forget to remove references after integration
+  ✗ Ignore the source/license information
+  ✗ Create messy reference files
+  ✗ Leave old references lying around
+
+QUALITY CHECKLIST
+───────────────────────────────────────────────────────────────────────────────
+
+BEFORE USING A REFERENCE:
+  [ ] Code is well-commented
+  [ ] Source is documented
+  [ ] Purpose is clearly stated
+  [ ] Shows usage examples
+  [ ] Has learning notes
+  [ ] License is noted
+
+BEFORE INTEGRATING CODE:
+  [ ] Understand the pattern
+  [ ] Adapted to Magic Viewer style
+  [ ] Variable names are clear
+  [ ] Comments explain why
+  [ ] Code follows project conventions
+  [ ] Tests pass
+  [ ] No reference code remains
+
+AFTER INTEGRATION:
+  [ ] Code is in appropriate module
+  [ ] All tests still pass
+  [ ] Documentation updated
+  [ ] Reference marked for removal/archive
+  [ ] No leftover reference files
+
+PROJECT IMPACT
+───────────────────────────────────────────────────────────────────────────────
+
+References enable you to:
+  ✓ Learn from 3D Slicer best practices
+  ✓ Study VTK/PyVista patterns
+  ✓ Understand medical imaging concepts
+  ✓ Reference Qt/PySide6 techniques
+  ✓ Adapt proven solutions
+  ✓ Build features faster
+  ✓ Implement quality code
+  ✓ Support your learning
+
+NEXT STEPS
+───────────────────────────────────────────────────────────────────────────────
+
+WEEK 1: LEARN
+  [ ] Read all .md files in references/
+  [ ] Study transfer_function_loader.py
+  [ ] Study pyvista_clip_plane_example.py
+  [ ] Make learning notes
+
+WEEK 2: IMPLEMENT
+  [ ] Implement bone preset
+  [ ] Implement soft tissue preset
+  [ ] Test presets in viewer
+  [ ] Implement clipping planes
+  [ ] Test clipping functionality
+
+WEEK 3: EXTEND
+  [ ] Add more presets (airway, X-ray, edge)
+  [ ] Add more clipping examples
+  [ ] Extend with your own references
+  [ ] Document what you learned
+
+RESOURCES
+───────────────────────────────────────────────────────────────────────────────
+
+Within Project:
+  • magic_viewer/references/README.md
+  • magic_viewer/references/REFERENCE_GUIDE.md
+  • magic_viewer/references/HOW_TO_USE.md
+
+External Resources:
+  • PyVista Docs: https://docs.pyvista.org
+  • VTK Examples: https://examples.vtk.org
+  • 3D Slicer: https://github.com/Slicer/Slicer
+  • PySide6: https://doc.qt.io/qtforpython/
+  • Qt Stylesheets: https://doc.qt.io/qt-6/stylesheet.html
+
+═══════════════════════════════════════════════════════════════════════════════
+
+STATUS: ✨ REFERENCES FOLDER READY TO USE ✨
+
+9 Reference files created
+3 Learning documentation files
+6 Code example files
+All organized and ready for study and integration
+
+Start with HOW_TO_USE.md for a complete guide!
+
+═══════════════════════════════════════════════════════════════════════════════

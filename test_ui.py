@@ -1,0 +1,37 @@
+#!/usr/bin/env python3
+"""
+Quick test script to verify Magic Viewer UI with Spec Kit integration
+"""
+
+import sys
+from pathlib import Path
+
+# Add project to path
+project_root = Path(__file__).parent
+sys.path.insert(0, str(project_root))
+
+from PySide6.QtWidgets import QApplication
+from magic_viewer.ui_layout import MagicViewerUI
+
+
+def main():
+    """Launch Magic Viewer UI test"""
+    app = QApplication(sys.argv)
+    
+    print("🎨 Launching Magic Viewer with Spec Kit Integration...")
+    print("📦 Spec Kit Version: spec-kit (PyPI)")
+    print("🎯 Theme: Spec Kit Dark Theme")
+    print()
+    
+    viewer = MagicViewerUI()
+    viewer.show()
+    
+    print("✅ UI Loaded Successfully!")
+    print("📍 Sidebar: File operations, view presets, tools, library browser")
+    print("🖼️  Viewer: 3D volume visualization area")
+    
+    sys.exit(app.exec())
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,156 @@
+✨ NEW FILES ADDED TO REFERENCES ✨
+
+═══════════════════════════════════════════════════════════════════════════════
+
+Two new reference files have been created based on your diagram:
+
+1. ✅ vtk_slice_plane_interaction.py (NEW)
+   Location: references/vtk_slice_plane_interaction/
+   Size: 350+ lines with examples
+   
+   WHAT IT CONTAINS:
+   • BasicSlicePlane class - Simple plane through 3D data
+   • InteractiveSlicePlane class - Draggable plane with mouse control
+   • MultiSlicePlanes class - Orthogonal slices (Red/Yellow/Green like Slicer)
+   • SliceNode class - Bookmark for saving slice positions
+   • Minimal example application showing usage
+   • Learning notes and integration checklist
+   
+   LEARNING OUTCOMES:
+   ✓ Understand vtkPlane and vtkCutter concepts
+   ✓ Know how to create interactive slice manipulation
+   ✓ Learn SliceNode bookmark pattern
+   ✓ See how to save/load slice bookmarks to JSON
+   
+   MAGIC VIEWER USE:
+   This teaches you how to implement slice_nodes.py!
+   Study this before writing your slice bookmark system.
+
+2. ✅ slicer_transfer_functions.md (NEW)
+   Location: references/
+   Size: 300+ lines of documentation
+   
+   WHAT IT CONTAINS:
+   • What transfer functions are (Color TF, Opacity TF, Volume Properties)
+   • How 3D Slicer implements transfer functions
+   • Slicer's file structure and key classes
+   • Preset JSON structure (CT-Bone, CT-Lung formats)
+   • Step-by-step: How Slicer applies presets
+   • Common preset definitions (Bone, Lung, Liver, Vessel, X-ray, Edge Pop)
+   • Slicer's Window/Level concept (DICOM standard)
+   • Best practices from Slicer developers
+   • Integration strategy for Magic Viewer
+   • Common issues and solutions
+   
+   LEARNING OUTCOMES:
+   ✓ Understand transfer function theory deeply
+   ✓ Know DICOM window/level concepts
+   ✓ See professional preset definitions
+   ✓ Learn Slicer's proven patterns
+   ✓ Understand best practices for medical imaging
+   
+   MAGIC VIEWER USE:
+   Read this BEFORE implementing view_presets.py!
+   It explains WHY transfer functions are structured the way they are.
+
+═══════════════════════════════════════════════════════════════════════════════
+
+COMPLETE REFERENCE STRUCTURE NOW:
+
+references/
+├── 📚 DOCUMENTATION (4 files)
+│   ├── README.md
+│   ├── REFERENCE_GUIDE.md
+│   ├── HOW_TO_USE.md
+│   └── slicer_transfer_functions.md ← NEW!
+│
+├── 🎨 VTK TRANSFER FUNCTIONS (3 files)
+│   ├── bone_tf.json
+│   ├── soft_tf.json
+│   └── transfer_function_loader.py
+│
+├── 🔧 PYVISTA CLIPPING (1 file)
+│   └── pyvista_clip_plane_example.py
+│
+├── 📍 VTK SLICE PLANES (1 file) ← NEW!
+│   └── vtk_slice_plane_interaction.py
+│
+├── 🎯 UI SAMPLES (2 files)
+│   ├── qt_sidebar_layout.py
+│   └── dark_theme.qss
+│
+└── 📄 OVERVIEW FILES
+    ├── OVERVIEW.txt (updated)
+
+═══════════════════════════════════════════════════════════════════════════════
+
+UPDATED OVERVIEW.txt
+
+All files have been registered in OVERVIEW.txt with:
+✓ File counts updated (11 total)
+✓ New files documented
+✓ Learning paths updated to include slice planes
+✓ READY-TO-USE REFERENCES section updated
+✓ Quick reference chart updated
+
+═══════════════════════════════════════════════════════════════════════════════
+
+WHAT YOU SHOULD DO NOW:
+
+1. Read slicer_transfer_functions.md (30 minutes)
+   → Understand transfer function concepts deeply
+   → Learn professional preset design patterns
+   
+2. Study vtk_slice_plane_interaction.py (45 minutes)
+   → Understand slice plane interaction
+   → See SliceNode bookmark pattern
+   → Review integration checklist
+
+3. Then pick ONE implementation path:
+
+   PATH A: IMPLEMENT TRANSFER FUNCTIONS
+   → Read bone_tf.json
+   → Study transfer_function_loader.py
+   → Implement in view_presets.py
+   → Test bone preset
+   
+   PATH B: IMPLEMENT SLICE BOOKMARKS
+   → Study vtk_slice_plane_interaction.py
+   → Implement SliceNode in slice_nodes.py
+   → Add "Create Slice Node" button
+   → Test slice saving/loading
+   
+   PATH C: IMPLEMENT CLIPPING
+   → Study pyvista_clip_plane_example.py
+   → Implement in clipping.py
+   → Add clipping UI controls
+   → Test interactive clipping
+
+═══════════════════════════════════════════════════════════════════════════════
+
+KEY INSIGHTS FROM NEW FILES:
+
+FROM slicer_transfer_functions.md:
+✓ Slicer uses JSON presets (same as us!)
+✓ Each preset has color, opacity, and volume properties
+✓ Window/Level is the DICOM standard (not direct scalar ranges)
+✓ Gradual transitions in transfer functions are important
+✓ Symmetric lighting (0.3 ambient + 0.6 diffuse) works well
+
+FROM vtk_slice_plane_interaction.py:
+✓ vtkPlane and vtkCutter are the core concepts
+✓ Interactive manipulation uses vtkPlaneWidget
+✓ SliceNode pattern stores position + normal
+✓ You can have multiple orthogonal slices
+✓ Slice data can be extracted and processed further
+
+═══════════════════════════════════════════════════════════════════════════════
+
+START HERE:
+
+Open: references/slicer_transfer_functions.md
+Then: references/vtk_slice_plane_interaction/vtk_slice_plane_interaction.py
+
+These files are ready to teach you. Follow the learning checklists!
+
+═══════════════════════════════════════════════════════════════════════════════

@@ -1,0 +1,38 @@
+{
+  "_comment": "VTK Transfer Function - Soft Tissue Preset",
+  "_source": "3D Slicer / VTK Documentation",
+  "_license": "Apache 2.0",
+  "_purpose": "Soft tissue visualization transfer function",
+  "preset_name": "Soft Tissue",
+  "description": "CT volume rendering preset for soft tissue visualization",
+  
+  "color_transfer_function": {
+    "points": [
+      {"intensity": 0, "color": [0, 0, 0], "note": "Background"},
+      {"intensity": 50, "color": [0.2, 0.2, 0.3], "note": "Dark soft tissue"},
+      {"intensity": 100, "color": [0.5, 0.5, 0.6], "note": "Medium soft tissue"},
+      {"intensity": 150, "color": [0.8, 0.7, 0.6], "note": "Light soft tissue"},
+      {"intensity": 255, "color": [1.0, 1.0, 1.0], "note": "Dense tissue"}
+    ]
+  },
+  
+  "opacity_transfer_function": {
+    "points": [
+      {"intensity": 0, "opacity": 0.0},
+      {"intensity": 50, "opacity": 0.0},
+      {"intensity": 100, "opacity": 0.2},
+      {"intensity": 150, "opacity": 0.6},
+      {"intensity": 200, "opacity": 0.9},
+      {"intensity": 255, "opacity": 1.0}
+    ]
+  },
+  
+  "volume_properties": {
+    "window_level": 50,
+    "window_width": 400,
+    "ambient": 0.2,
+    "diffuse": 0.8,
+    "specular": 0.1,
+    "specular_power": 5
+  }
+}
