@@ -21,55 +21,57 @@ except ImportError:
 class SpecKitTheme:
     """Spec Kit-inspired theme for Magic Viewer"""
 
-    # Color Palette
+    # Color Palette - Green Terminal Style with Golden Accents
     COLORS = {
-        "primary": "#0e639c",
-        "primary_hover": "#1177bb",
-        "primary_active": "#0a4a7f",
-        "background": "#1e1e1e",
-        "surface": "#2d2d2d",
-        "border": "#3c3c3c",
-        "text": "#e0e0e0",
-        "text_secondary": "#999999",
-        "success": "#4ec9b0",
-        "warning": "#ce9178",
-        "error": "#f48771",
-        "accent": "#569cd6",
+        "primary": "#00d084",
+        "primary_hover": "#00ff9a",
+        "primary_active": "#00a860",
+        "background": "#1a1a1a",
+        "surface": "#242424",
+        "border": "#2d2d2d",
+        "text": "#00d084",
+        "text_secondary": "#00a860",
+        "success": "#00ff9a",
+        "warning": "#d4af37",
+        "error": "#ff6b6b",
+        "accent": "#d4af37",
+        "gold": "#d4af37",
     }
 
-    # Typography
+    # Typography - Monospace fonts
     FONTS = {
-        "display": ("Arial", 24, QFont.Bold),
-        "heading": ("Arial", 18, QFont.Bold),
-        "subheading": ("Arial", 14, QFont.Bold),
-        "body": ("Arial", 11, QFont.Normal),
-        "small": ("Arial", 9, QFont.Normal),
+        "display": ("Menlo", 24, QFont.Bold),
+        "heading": ("Menlo", 18, QFont.Bold),
+        "subheading": ("Menlo", 14, QFont.Bold),
+        "body": ("Menlo", 11, QFont.Normal),
+        "small": ("Menlo", 9, QFont.Normal),
     }
 
     @staticmethod
     def get_stylesheet():
-        """Get complete Spec Kit-inspired stylesheet"""
+        """Get complete Spec Kit-inspired stylesheet with green terminal theme"""
         return """
         /* Main Window */
         QMainWindow {
-            background-color: #1e1e1e;
-            color: #e0e0e0;
+            background-color: #1a1a1a;
+            color: #00d084;
         }
 
         QWidget {
-            background-color: #1e1e1e;
-            color: #e0e0e0;
+            background-color: #1a1a1a;
+            color: #00d084;
         }
 
-        /* Groups and Frames */
+        /* QGroupBox */
         QGroupBox {
-            border: 1px solid #3c3c3c;
+            border: 1px solid #d4af37;
             border-radius: 6px;
             margin-top: 10px;
             padding-top: 10px;
-            color: #ffffff;
+            color: #d4af37;
             font-weight: bold;
             font-size: 12px;
+            font-family: Menlo;
         }
 
         QGroupBox::title {
@@ -80,42 +82,45 @@ class SpecKitTheme:
 
         /* Buttons */
         QPushButton {
-            background-color: #0e639c;
-            color: #ffffff;
+            background-color: #00a860;
+            color: #1a1a1a;
             border: none;
-            padding: 10px 16px;
-            border-radius: 6px;
+            padding: 6px 12px;
+            border-radius: 4px;
             font-weight: 600;
-            font-size: 11px;
-            min-height: 36px;
+            font-size: 10px;
+            min-height: 28px;
+            font-family: Menlo;
         }
 
         QPushButton:hover {
-            background-color: #1177bb;
+            background-color: #00ff9a;
+            color: #1a1a1a;
         }
 
         QPushButton:pressed {
-            background-color: #0a4a7f;
+            background-color: #00815a;
         }
 
         QPushButton:focus {
-            outline: 2px solid #569cd6;
+            outline: 2px solid #d4af37;
             outline-offset: 2px;
         }
 
         /* Combo Boxes */
         QComboBox {
-            background-color: #2d2d2d;
-            color: #e0e0e0;
-            border: 1px solid #3c3c3c;
+            background-color: #242424;
+            color: #00d084;
+            border: 1px solid #2d2d2d;
             border-radius: 4px;
             padding: 6px 8px;
             font-size: 11px;
             min-height: 32px;
+            font-family: Menlo;
         }
 
         QComboBox:hover {
-            border: 1px solid #0e639c;
+            border: 1px solid #d4af37;
         }
 
         QComboBox::drop-down {
@@ -129,48 +134,50 @@ class SpecKitTheme:
 
         /* Checkboxes */
         QCheckBox {
-            color: #e0e0e0;
+            color: #00d084;
             spacing: 8px;
             font-size: 11px;
+            font-family: Menlo;
         }
 
         QCheckBox::indicator {
             width: 18px;
             height: 18px;
             border-radius: 3px;
-            border: 1px solid #3c3c3c;
-            background-color: #2d2d2d;
+            border: 1px solid #2d2d2d;
+            background-color: #242424;
         }
 
         QCheckBox::indicator:hover {
-            border: 1px solid #0e639c;
+            border: 1px solid #d4af37;
         }
 
         QCheckBox::indicator:checked {
-            background-color: #0e639c;
-            border: 1px solid #0e639c;
+            background-color: #d4af37;
+            border: 1px solid #d4af37;
         }
 
         /* Labels */
         QLabel {
-            color: #e0e0e0;
+            color: #00d084;
             font-size: 11px;
+            font-family: Menlo;
         }
 
         /* Scroll Bars */
         QScrollBar:vertical {
             width: 12px;
-            background-color: #1e1e1e;
+            background-color: #1a1a1a;
         }
 
         QScrollBar::handle:vertical {
-            background-color: #3c3c3c;
+            background-color: #00a860;
             border-radius: 6px;
             min-height: 20px;
         }
 
         QScrollBar::handle:vertical:hover {
-            background-color: #4c4c4c;
+            background-color: #d4af37;
         }
 
         /* Splitter */
@@ -180,7 +187,78 @@ class SpecKitTheme:
         }
 
         QSplitter::handle:horizontal:hover {
-            background-color: #0e639c;
+            background-color: #d4af37;
+        }
+
+        /* Menu Bar */
+        QMenuBar {
+            background-color: #1a1a1a;
+            color: #00d084;
+            border-bottom: 1px solid #2d2d2d;
+        }
+
+        QMenuBar::item:selected {
+            background-color: #d4af37;
+            color: #1a1a1a;
+        }
+
+        /* Menus */
+        QMenu {
+            background-color: #242424;
+            color: #00d084;
+            border: 1px solid #2d2d2d;
+        }
+
+        QMenu::item:selected {
+            background-color: #d4af37;
+            color: #1a1a1a;
+        }
+
+        /* Status Bar */
+        QStatusBar {
+            background-color: #1a1a1a;
+            color: #00d084;
+            border-top: 1px solid #2d2d2d;
+        }
+
+        /* Progress Bar */
+        QProgressBar {
+            border: 1px solid #2d2d2d;
+            border-radius: 4px;
+            background-color: #242424;
+            color: #00d084;
+        }
+
+        QProgressBar::chunk {
+            background-color: #d4af37;
+        }
+
+        /* Line Edit */
+        QLineEdit {
+            background-color: #242424;
+            color: #00d084;
+            border: 1px solid #2d2d2d;
+            border-radius: 4px;
+            padding: 4px;
+            font-family: Menlo;
+        }
+
+        QLineEdit:focus {
+            border: 1px solid #d4af37;
+        }
+
+        /* Spinbox */
+        QSpinBox, QDoubleSpinBox {
+            background-color: #242424;
+            color: #00d084;
+            border: 1px solid #2d2d2d;
+            border-radius: 4px;
+            padding: 4px;
+            font-family: Menlo;
+        }
+
+        QSpinBox:focus, QDoubleSpinBox:focus {
+            border: 1px solid #d4af37;
         }
         """
 
@@ -226,8 +304,8 @@ class SpecKitCard(QWidget):
         from PySide6.QtWidgets import QVBoxLayout
 
         self.layout = QVBoxLayout()
-        self.layout.setContentsMargins(12, 12, 12, 12)
-        self.layout.setSpacing(8)
+        self.layout.setContentsMargins(6, 6, 6, 6)
+        self.layout.setSpacing(4)
 
         if title:
             title_label = SpecKitLabel(title, "subheading")
@@ -237,10 +315,10 @@ class SpecKitCard(QWidget):
         self.setStyleSheet(
             f"""
             QWidget {{
-                background-color: #2d2d2d;
-                border: 1px solid #3c3c3c;
-                border-radius: 8px;
-                padding: 12px;
+                background-color: #242424;
+                border: 1px solid #2d2d2d;
+                border-radius: 6px;
+                padding: 6px;
             }}
             """
         )

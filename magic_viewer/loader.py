@@ -22,7 +22,9 @@ class FileLoader:
             dcm = pydicom.dcmread(filepath)
             return dcm.pixel_array
         except Exception as e:
-            print(f"Error loading DICOM: {e}")
+            print(f"Error loading DICOM: {type(e).__name__}: {e}")
+            import traceback
+            traceback.print_exc()
             return None
 
     @staticmethod
@@ -63,15 +65,48 @@ class FileLoader:
         _, ext = os.path.splitext(filepath)
         ext = ext.lower()
 
+        # Try by standard extension first
         if ext == ".dcm":
             return FileLoader.load_dicom(filepath)
         elif ext == ".nrrd":
             return FileLoader.load_nrrd(filepath)
         elif ext in [".nii", ".gz"]:
             return FileLoader.load_nifti(filepath)
-        else:
-            print(f"Unsupported format: {ext}")
-            return None
+        
+        # For non-standard extensions or no extension, try magic byte detection
+        # Try DICOM first (magic bytes: DICM at offset 128)
+        try:
+            with open(filepath, 'rb') as f:
+                f.seek(128)
+                magic = f.read(4)
+                if magic == b'DICM':
+                    print(f"Detected DICOM by magic bytes (file: {os.path.basename(filepath)})")
+                    return FileLoader.load_dicom(filepath)
+        except Exception as e:
+            print(f"DICOM magic byte check failed: {e}")
+        
+        # Try NIfTI
+        try:
+            print(f"Attempting to load as NIfTI...")
+            result = FileLoader.load_nifti(filepath)
+            if result is not None:
+                print(f"Successfully loaded as NIfTI")
+                return result
+        except Exception as e:
+            print(f"NIfTI load failed: {type(e).__name__}")
+        
+        # Try NRRD
+        try:
+            print(f"Attempting to load as NRRD...")
+            result = FileLoader.load_nrrd(filepath)
+            if result is not None:
+                print(f"Successfully loaded as NRRD")
+                return result
+        except Exception as e:
+            print(f"NRRD load failed: {type(e).__name__}")
+        
+        print(f"Unsupported format: {ext} (file: {os.path.basename(filepath)})")
+        return None
 
     @staticmethod
     def load_segmentation(filepath):

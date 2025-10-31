@@ -16,6 +16,17 @@ class LibraryBrowser:
         self.root_path = root_path or os.path.expanduser("~/Documents")
         self.files = []
 
+    @staticmethod
+    def is_dicom_file(file_path):
+        """Check if file is DICOM by magic bytes (DICM at offset 128)"""
+        try:
+            with open(file_path, 'rb') as f:
+                f.seek(128)
+                magic = f.read(4)
+                return magic == b'DICM'
+        except Exception:
+            return False
+
     def scan_directory(self, path=None):
         """Recursively scan directory for supported files"""
         if path is None:
@@ -24,21 +35,27 @@ class LibraryBrowser:
         self.files = []
         for root, dirs, files in os.walk(path):
             for file in files:
+                full_path = os.path.join(root, file)
                 _, ext = os.path.splitext(file)
+                
+                # Check extension first (standard formats)
                 if (
                     ext.lower() in self.SUPPORTED_VOLUMES
                     or ext.lower() in self.SUPPORTED_SEGMENTATIONS
                 ):
-                    full_path = os.path.join(root, file)
-                    self.files.append(
-                        {
-                            "name": file,
-                            "path": full_path,
-                            "type": "volume"
-                            if ext.lower() in self.SUPPORTED_VOLUMES
-                            else "segmentation",
-                        }
-                    )
+                    file_type = "volume" if ext.lower() in self.SUPPORTED_VOLUMES else "segmentation"
+                    self.files.append({
+                        "name": file,
+                        "path": full_path,
+                        "type": file_type,
+                    })
+                # Check magic bytes for DICOM files (with or without proper extension)
+                elif self.is_dicom_file(full_path):
+                    self.files.append({
+                        "name": file,
+                        "path": full_path,
+                        "type": "volume",
+                    })
         return self.files
 
     def get_files_by_type(self, file_type):

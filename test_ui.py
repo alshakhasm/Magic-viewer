@@ -11,24 +11,25 @@ project_root = Path(__file__).parent
 sys.path.insert(0, str(project_root))
 
 from PySide6.QtWidgets import QApplication
-from magic_viewer.ui_layout import MagicViewerUI
+from magic_viewer.ui_modern import MagicViewerUI
 
 
 def main():
     """Launch Magic Viewer UI test"""
     app = QApplication(sys.argv)
     
-    print("🎨 Launching Magic Viewer with Spec Kit Integration...")
-    print("📦 Spec Kit Version: spec-kit (PyPI)")
-    print("🎯 Theme: Spec Kit Dark Theme")
+    print("🎨 Launching Magic Viewer with Modern UI...")
+    print("📦 Modern Professional Dark Theme")
+    print("🎯 Features: Professional sidebar, file operations, view presets, tools")
     print()
     
     viewer = MagicViewerUI()
     viewer.show()
     
     print("✅ UI Loaded Successfully!")
-    print("📍 Sidebar: File operations, view presets, tools, library browser")
-    print("🖼️  Viewer: 3D volume visualization area")
+    print("📍 Sidebar: File operations, view presets, tools, filters, session management")
+    print("🖼️  Viewer: 3D volume visualization area with menu bar")
+    print("🚀 App is now running - interact with the window or close it to exit")
     
     sys.exit(app.exec())
 

@@ -1,29 +1,28 @@
 """
-UI Layout for Magic Viewer
-Integrated with Spec Kit design system
+Professional UI Layout for Magic Viewer
+Modern dark theme with Spec Kit design system
 """
 
 from PySide6.QtWidgets import (
-    QMainWindow,
-    QWidget,
-    QVBoxLayout,
-    QHBoxLayout,
-    QPushButton,
-    QLabel,
-    QScrollArea,
-    QGroupBox,
-    QComboBox,
-    QCheckBox,
+    QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, 
+    QScrollArea, QPushButton, QLabel, QComboBox,
+    QSlider, QCheckBox, QSpinBox, QFrame, QSplitter,
+    QFileDialog, QMessageBox, QProgressBar, QGroupBox
 )
-from PySide6.QtGui import QFont, QIcon
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal, QSize
+from PySide6.QtGui import QFont, QIcon, QPixmap
 
 from .spec_kit_integration import (
-    SpecKitTheme,
-    SpecKitButton,
-    SpecKitLabel,
-    SpecKitCard,
+    SpecKitTheme, SpecKitButton, SpecKitLabel, SpecKitCard
 )
+
+
+class ProfessionalCard(SpecKitCard):
+    """Enhanced card with more control options"""
+    
+    def __init__(self, title="", parent=None):
+        super().__init__(title, parent)
+        self.setMinimumHeight(80)
 
 
 class MagicViewerUI(QMainWindow):
