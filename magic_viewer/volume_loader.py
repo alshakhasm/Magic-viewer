@@ -69,9 +69,11 @@ class VolumeLoader:
             'SeriesInstanceUID': series_uid,
             'PatientName': getattr(first_dcm, 'PatientName', 'Unknown'),
             'PatientID': getattr(first_dcm, 'PatientID', 'Unknown'),
+            'PatientBirthDate': getattr(first_dcm, 'PatientBirthDate', 'Unknown'),
             'Modality': getattr(first_dcm, 'Modality', 'Unknown'),
             'SeriesDescription': getattr(first_dcm, 'SeriesDescription', 'Unknown'),
             'SeriesNumber': getattr(first_dcm, 'SeriesNumber', 0),
+            'StudyDate': getattr(first_dcm, 'StudyDate', 'Unknown'),
             'NumSlices': len(slices),
         }
         

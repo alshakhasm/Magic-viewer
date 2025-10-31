@@ -96,9 +96,19 @@ class LibraryPage(QWidget):
         self.volumes_panel.volume_removed.connect(self.on_volume_removed)
         # Connect request from volumes panel to load a study (folder)
         try:
-            self.volumes_panel.study_load_requested.connect(self.auto_discover_series)
+            self.volumes_panel.study_load_requested.connect(self.load_study_to_viewer)
         except Exception:
             # If volumes_panel doesn't implement the signal for some reason, ignore
+            pass
+        # Connect Load Study button click (load selected study from library to viewer)
+        try:
+            self.volumes_panel.load_study_clicked_signal.connect(self.load_selected_study_to_viewer)
+        except Exception:
+            pass
+        # Connect request to load study directly to viewer
+        try:
+            self.volumes_panel.study_load_to_viewer.connect(self.on_study_load_to_viewer)
+        except Exception:
             pass
 
     def _create_left_panel(self):
@@ -430,6 +440,79 @@ class LibraryPage(QWidget):
             self.log_status(f"📂 Browsing folder: {folder}")
             self.library.root_path = folder
             self.auto_discover_series(folder)
+
+    def load_selected_study_to_viewer(self, volume_id):
+        """Load a selected study from library to the viewer workspace"""
+        try:
+            if volume_id not in self.loaded_volumes:
+                self.log_status(f"⚠️  Volume not found in library: {volume_id}")
+                return
+            
+            volume_info = self.loaded_volumes[volume_id]
+            series_desc = volume_info.get('SeriesDescription', 'Series')
+            
+            self.log_status(f"▶️  Loading to viewer: {series_desc}...")
+            
+            # Emit signal to switch to viewer and display this volume
+            self.series_loaded.emit(volume_info)
+            
+        except Exception as e:
+            self.log_status(f"❌ Error loading study: {str(e)}")
+            print(f"Error: {e}")
+
+    def load_study_to_viewer(self, folder_path):
+        """Load a study folder directly to the viewer workspace (without adding to library)"""
+        try:
+            self.log_status(f"🔍 Scanning study folder: {folder_path}")
+            
+            # Discover series in the folder
+            discovered_series = SeriesDiscovery.scan_folder_for_series(folder_path)
+            
+            if not discovered_series:
+                self.log_status("⚠️  No DICOM series found in this folder")
+                return
+            
+            self.log_status(f"� Found {len(discovered_series)} series. Loading first series to viewer...")
+            
+            # Load the first (or largest) series directly to viewer
+            series_info = discovered_series[0]
+            
+            try:
+                # Load this series
+                volume_result = VolumeLoader.load_dicom_series_from_files(
+                    series_info['dicom_files']
+                )
+                
+                if volume_result and volume_result['volume'] is not None:
+                    # Create volume info dict
+                    volume_info = {
+                        'series_uid': series_info['series_uid'],
+                        'path': folder_path,
+                        'data': volume_result['volume'],
+                        'series_info': volume_result['series_info'],
+                        'type': 'volume_3d',
+                    }
+                    
+                    series_desc = series_info.get('series_description', 'Series')
+                    volume_shape = volume_result['volume'].shape
+                    self.log_status(f"✅ Loaded to viewer: {series_desc} - {volume_shape}")
+                    
+                    # Emit file_loaded signal to switch to viewer and display
+                    self.series_loaded.emit(volume_info)
+                else:
+                    self.log_status(f"❌ Failed to load series: {series_info.get('series_description', 'Series')}")
+            
+            except Exception as e:
+                self.log_status(f"❌ Error loading series: {str(e)[:50]}")
+                print(f"Error: {e}")
+                import traceback
+                traceback.print_exc()
+        
+        except Exception as e:
+            self.log_status(f"❌ Error during study load: {str(e)}")
+            print(f"Error: {e}")
+            import traceback
+            traceback.print_exc()
 
     def auto_discover_series(self, folder_path):
         """
@@ -861,7 +944,7 @@ class LibraryPage(QWidget):
             series_uid = series_info.get('SeriesInstanceUID', 'N/A')
             
             # Additional DICOM fields if available
-            birth_date = series_info.get('BirthDate', 'N/A')
+            birth_date = series_info.get('PatientBirthDate', 'N/A')
             study_date = series_info.get('StudyDate', 'N/A')
             
             # Volume shape is (z, y, x)
@@ -881,6 +964,9 @@ class LibraryPage(QWidget):
                 'SeriesNumber': series_num,
                 'NumSlices': num_slices,
                 'VolumeShape': volume_shape,
+                'BirthDate': birth_date,
+                'StudyDate': study_date,
+                'SeriesInstanceUID': series_uid,
                 'path': volume_info.get('path', '')
             }
             
@@ -893,7 +979,7 @@ class LibraryPage(QWidget):
                 'SeriesNumber': series_num,
                 'SeriesInstanceUID': series_uid,
                 'NumSlices': num_slices,
-                'BirthDate': birth_date,
+                'PatientBirthDate': birth_date,
                 'StudyDate': study_date,
                 'VolumeShape': f"{volume_shape[0]} × {volume_shape[1]} × {volume_shape[2]}",
                 'Spacing': volume_info.get('spacing', 'N/A'),
@@ -1048,6 +1134,17 @@ class LibraryPage(QWidget):
             self.log_status(f"✅ Library saved ({len(self.loaded_volumes)} volumes)")
         except Exception as e:
             self.log_status(f"⚠️  Error saving library: {str(e)}")
+
+    def on_study_load_to_viewer(self, volume_info):
+        """Handle direct load to viewer from volumes panel"""
+        try:
+            self.log_status(f"📂 Loading study to viewer workspace: {volume_info.get('SeriesDescription', 'Series')}")
+            # Emit the file_loaded signal which will trigger the app to switch to viewer
+            # and load the volume
+            self.series_loaded.emit(volume_info)
+        except Exception as e:
+            self.log_status(f"❌ Error loading study to viewer: {str(e)}")
+
 
 
 if __name__ == "__main__":
