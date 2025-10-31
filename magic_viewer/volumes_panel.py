@@ -65,9 +65,9 @@ class VolumesPanel(QFrame):
         self.studies_table.itemSelectionChanged.connect(self.on_study_selected)
         
         # Create column frames with headers
-        patients_frame = self._create_column_frame("👤 Patients", self.patients_table)
-        series_frame = self._create_column_frame("📋 Series", self.studies_table)
-        details_frame = self._create_column_frame("🎬 Details", self.series_table)
+        patients_frame = self._create_column_frame("👤 Patient", self.patients_table)
+        series_frame = self._create_column_frame("📋 Studies", self.studies_table)
+        details_frame = self._create_column_frame("🎬 Series", self.series_table)
         
         # Add columns to splitter
         columns_splitter.addWidget(patients_frame)
