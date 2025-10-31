@@ -228,10 +228,9 @@ class VolumesPanel(QFrame):
     def _create_patients_tab(self):
         """Create patients table"""
         table = QTableWidget()
-        table.setColumnCount(2)
-        table.setHorizontalHeaderLabels(["Patient Name", "Studies"])
+        table.setColumnCount(1)
+        table.setHorizontalHeaderLabels(["Patient Name"])
         table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
-        table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeToContents)
         table.setSelectionBehavior(QAbstractItemView.SelectRows)
         table.setSelectionMode(QAbstractItemView.SingleSelection)
         table.setStyleSheet(self._create_table_style())
@@ -310,16 +309,11 @@ class VolumesPanel(QFrame):
         for patient_name, patient_data in sorted(patients_dict.items()):
             self.patients_table.insertRow(row)
             
-            # Patient name
+            # Patient name only - studies shown in Studies column
             name_item = QTableWidgetItem(f"👤 {patient_name}")
             name_item.setForeground(QColor("#d4af37"))
             name_item.setFont(QFont("Menlo", 11, QFont.Bold))
             self.patients_table.setItem(row, 0, name_item)
-            
-            # Studies count
-            studies_item = QTableWidgetItem(str(patient_data['count']))
-            studies_item.setForeground(QColor("#00d084"))
-            self.patients_table.setItem(row, 1, studies_item)
             
             row += 1
     
