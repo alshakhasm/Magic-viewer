@@ -66,13 +66,13 @@ class VolumesPanel(QFrame):
         
         # Create column frames with headers
         patients_frame = self._create_column_frame("👤 Patients", self.patients_table)
-        studies_frame = self._create_column_frame("📋 Studies", self.studies_table)
-        series_frame = self._create_column_frame("🎬 Series", self.series_table)
+        series_frame = self._create_column_frame("📋 Series", self.studies_table)
+        details_frame = self._create_column_frame("🎬 Details", self.series_table)
         
         # Add columns to splitter
         columns_splitter.addWidget(patients_frame)
-        columns_splitter.addWidget(studies_frame)
         columns_splitter.addWidget(series_frame)
+        columns_splitter.addWidget(details_frame)
         
         # Set equal widths
         columns_splitter.setStretchFactor(0, 1)
