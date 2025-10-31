@@ -241,11 +241,13 @@ class VolumesPanel(QFrame):
     def _create_studies_tab(self):
         """Create studies table"""
         table = QTableWidget()
-        table.setColumnCount(3)
-        table.setHorizontalHeaderLabels(["Series Description", "Modality", "Slices"])
-        table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
+        table.setColumnCount(5)
+        table.setHorizontalHeaderLabels(["Study Date", "Study ID", "Study Description", "Series", "Date Added"])
+        table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeToContents)
         table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeToContents)
-        table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeToContents)
+        table.horizontalHeader().setSectionResizeMode(2, QHeaderView.Stretch)
+        table.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeToContents)
+        table.horizontalHeader().setSectionResizeMode(4, QHeaderView.ResizeToContents)
         table.setSelectionBehavior(QAbstractItemView.SelectRows)
         table.setSelectionMode(QAbstractItemView.SingleSelection)
         table.setStyleSheet(self._create_table_style())
@@ -346,33 +348,47 @@ class VolumesPanel(QFrame):
         
         # Populate studies for this patient
         row = 0
-        for vol_id, vol_info in sorted(patient_volumes, key=lambda x: x[1].get('SeriesDescription', '')):
+        for vol_id, vol_info in sorted(patient_volumes, key=lambda x: x[1].get('StudyDate', '')):
             self.studies_table.insertRow(row)
             
-            # Series Description
+            # Study Date (Column 0)
+            study_date = vol_info.get('StudyDate', '')
+            date_item = QTableWidgetItem(study_date)
+            date_item.setForeground(QColor("#00d084"))
+            self.studies_table.setItem(row, 0, date_item)
+            
+            # Study ID (Column 1) - using SeriesInstanceUID
+            series_uid = vol_info.get('SeriesInstanceUID', '')
+            if series_uid:
+                study_id = series_uid[-5:]  # Last 5 chars for brevity
+            else:
+                study_id = vol_id[:5]
+            id_item = QTableWidgetItem(study_id)
+            id_item.setForeground(QColor("#d4af37"))
+            self.studies_table.setItem(row, 1, id_item)
+            
+            # Study Description (Column 2)
             series_desc = vol_info.get('SeriesDescription', 'Series')
             desc_item = QTableWidgetItem(series_desc)
             desc_item.setForeground(QColor("#00d084"))
-            self.studies_table.setItem(row, 0, desc_item)
+            self.studies_table.setItem(row, 2, desc_item)
             
-            # Modality
+            # Series count (Column 3) - just show modality for now
             modality = vol_info.get('Modality', 'Unknown')
-            mod_item = QTableWidgetItem(modality)
-            mod_item.setForeground(QColor("#d4af37"))
-            self.studies_table.setItem(row, 1, mod_item)
+            series_item = QTableWidgetItem(f"{modality} ({vol_info.get('NumSlices', 0)})")
+            series_item.setForeground(QColor("#888"))
+            self.studies_table.setItem(row, 3, series_item)
             
-            # Slices count
-            num_slices = vol_info.get('NumSlices', 0)
-            slices_item = QTableWidgetItem(str(num_slices))
-            slices_item.setForeground(QColor("#888"))
-            self.studies_table.setItem(row, 2, slices_item)
+            # Date Added (Column 4) - could be last modified or creation date
+            date_added = vol_info.get('DateAdded', '')
+            if not date_added:
+                from datetime import datetime
+                date_added = datetime.now().strftime('%Y-...%S.%f')[:12]
+            added_item = QTableWidgetItem(date_added)
+            added_item.setForeground(QColor("#666"))
+            self.studies_table.setItem(row, 4, added_item)
             
-            # Store vol_id for later reference (column 3)
-            vol_id_item = QTableWidgetItem(vol_id[:12])
-            vol_id_item.setData(Qt.UserRole, vol_id)
-            vol_id_item.setForeground(QColor("#666"))
-            # We'll access this but not display it - use userRole
-            self.studies_table.setRowCount(row + 1)
+            # Store vol_id for later reference in UserRole
             self.studies_table.item(row, 0).setData(Qt.UserRole, vol_id)
             
             row += 1
