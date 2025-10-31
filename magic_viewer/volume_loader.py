@@ -7,6 +7,7 @@ import os
 import numpy as np
 import pydicom
 from pathlib import Path
+from .series_discovery import SeriesDiscovery
 
 
 class VolumeLoader:
@@ -199,3 +200,172 @@ class VolumeLoader:
             result['series_info'],
             result['slice_positions']
         )
+    
+    @staticmethod
+    def auto_discover_and_load_series(folder_path):
+        """
+        Auto-discover all DICOM series in folder and load them.
+        Like 3D Slicer - automatically finds and stacks all series.
+        
+        Args:
+            folder_path: Root folder to scan
+            
+        Returns:
+            List of loaded volumes:
+            [
+                {
+                    'series_uid': 'uid',
+                    'series_info': {...},
+                    'volume': numpy_array,
+                    'slice_positions': [...],
+                    'series_description': 'BRAIN T2',
+                },
+                ...
+            ]
+        """
+        print(f"\n🔍 Auto-discovering DICOM series in: {folder_path}")
+        
+        # Step 1: Discover all series
+        discovered_series = SeriesDiscovery.scan_folder_for_series(folder_path)
+        
+        if not discovered_series:
+            print("❌ No valid DICOM series found")
+            return []
+        
+        # Step 2: Load each series
+        loaded_volumes = []
+        for series_info in discovered_series:
+            try:
+                print(f"\n📊 Loading: {series_info['series_description']} ({series_info['modality']})")
+                volume = VolumeLoader.load_dicom_series_from_files(
+                    series_info['dicom_files']
+                )
+                
+                if volume is not None and volume['volume'] is not None:
+                    loaded_volumes.append({
+                        'series_uid': series_info['series_uid'],
+                        'series_info': volume['series_info'],
+                        'volume': volume['volume'],
+                        'slice_positions': volume['slice_positions'],
+                        'series_description': series_info['series_description'],
+                        'patient_name': series_info['patient_name'],
+                        'modality': series_info['modality'],
+                        'num_files': series_info['num_files'],
+                    })
+                    print(f"✅ Loaded successfully: {volume['volume'].shape}")
+            except Exception as e:
+                print(f"❌ Failed to load series: {str(e)[:100]}")
+        
+        print(f"\n✅ Total loaded volumes: {len(loaded_volumes)}")
+        return loaded_volumes
+    
+    @staticmethod
+    def load_dicom_series_from_files(dicom_files):
+        """
+        Load DICOM series from list of file paths.
+        
+        Args:
+            dicom_files: List of DICOM file paths
+            
+        Returns:
+            dict with volume, series_info, slice_positions
+        """
+        if not dicom_files:
+            return None
+        
+        print(f"📸 Loading {len(dicom_files)} DICOM files...")
+        
+        # Sort files by z position
+        files_with_pos = []
+        for filepath in dicom_files:
+            try:
+                dcm = pydicom.dcmread(filepath, stop_before_pixels=True)
+                pos = getattr(dcm, 'ImagePositionPatient', None)
+                z_pos = float(pos[2]) if pos else 0
+                files_with_pos.append((filepath, z_pos, dcm))
+            except Exception as e:
+                print(f"⚠️  Failed to read header {os.path.basename(filepath)}: {str(e)[:40]}")
+        
+        if not files_with_pos:
+            return None
+        
+        # Sort by z position
+        files_with_pos.sort(key=lambda x: x[1])
+        dicom_files_sorted = [f[0] for f in files_with_pos]
+        
+        print(f"✅ Sorted {len(dicom_files_sorted)} files by position")
+        
+        # Stack into 3D volume
+        volume_data = VolumeLoader._stack_slices_from_files(dicom_files_sorted)
+        
+        if volume_data is None:
+            return None
+        
+        # Get series info from first file
+        first_dcm = pydicom.dcmread(dicom_files_sorted[0], stop_before_pixels=True)
+        series_uid = getattr(first_dcm, 'SeriesInstanceUID', 'Unknown')
+        
+        series_info = {
+            'SeriesInstanceUID': series_uid,
+            'PatientName': str(getattr(first_dcm, 'PatientName', 'Unknown')),
+            'PatientID': getattr(first_dcm, 'PatientID', 'Unknown'),
+            'Modality': getattr(first_dcm, 'Modality', 'Unknown'),
+            'SeriesDescription': getattr(first_dcm, 'SeriesDescription', 'Unknown'),
+            'SeriesNumber': int(getattr(first_dcm, 'SeriesNumber', 0) or 0),
+            'NumSlices': len(dicom_files_sorted),
+        }
+        
+        print(f"✅ Loaded volume: {volume_data.shape}")
+        
+        return {
+            'volume': volume_data,
+            'series_info': series_info,
+            'slice_positions': [f[1] for f in files_with_pos],
+        }
+    
+    @staticmethod
+    def _stack_slices_from_files(dicom_files):
+        """
+        Stack DICOM files into 3D volume.
+        
+        Args:
+            dicom_files: List of file paths (already sorted)
+            
+        Returns:
+            3D numpy array (z, y, x) or None if failed
+        """
+        if not dicom_files:
+            return None
+        
+        try:
+            # Read first slice to get dimensions
+            first_dcm = pydicom.dcmread(dicom_files[0])
+            pixel_array = first_dcm.pixel_array
+            
+            if pixel_array is None:
+                print("❌ Could not read pixel data from first slice")
+                return None
+            
+            height, width = pixel_array.shape
+            num_slices = len(dicom_files)
+            
+            # Create 3D array
+            volume = np.zeros((num_slices, height, width), dtype=pixel_array.dtype)
+            
+            # Fill volume with slices
+            for i, filepath in enumerate(dicom_files):
+                try:
+                    dcm = pydicom.dcmread(filepath)
+                    volume[i] = dcm.pixel_array
+                except Exception as e:
+                    print(f"⚠️  Failed to load slice {i}: {str(e)[:40]}")
+                    # Leave as zeros
+            
+            print(f"✅ Created 3D volume: {volume.shape}")
+            print(f"   Value range: [{volume.min()}, {volume.max()}]")
+            
+            return volume
+            
+        except Exception as e:
+            print(f"❌ Error stacking slices: {str(e)}")
+            return None

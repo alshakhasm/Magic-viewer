@@ -29,6 +29,7 @@ from magic_viewer.loader import FileLoader
 from magic_viewer.volume_loader import VolumeLoader
 from magic_viewer.volumes_panel import VolumesPanel
 from magic_viewer.library_persistence import LibraryPersistence
+from magic_viewer.series_discovery import SeriesDiscovery
 
 
 class LibraryPage(QWidget):
@@ -54,15 +55,15 @@ class LibraryPage(QWidget):
         # Track loaded volumes
         self.loaded_volumes = {}  # Dict of volume_id: volume_info
         self.volumes_panel = VolumesPanel()  # Initialize volumes panel
-        
-        # Load saved library state
-        self.load_saved_volumes()
 
         # Apply theme
         self.setStyleSheet(SpecKitTheme.get_stylesheet())
 
-        # Build UI
+        # Build UI FIRST (so status_text exists)
         self.init_ui()
+        
+        # Load saved library state AFTER UI is built
+        self.load_saved_volumes()
 
     def init_ui(self):
         """Initialize user interface"""
@@ -410,16 +411,81 @@ class LibraryPage(QWidget):
         return panel
 
     def browse_folder(self):
-        """Open folder browser"""
+        """Open folder browser and auto-discover DICOM series"""
         folder = QFileDialog.getExistingDirectory(
             self,
             "Select Folder to Browse",
             os.path.expanduser("~/Documents")
         )
         if folder:
+            self.log_status(f"📂 Browsing folder: {folder}")
             self.library.root_path = folder
-            self.refresh_library()
-            self.log_status(f"✅ STEP 1 COMPLETE: Added folder to library: {folder}")
+            self.auto_discover_series(folder)
+
+    def auto_discover_series(self, folder_path):
+        """
+        Auto-discover and load all DICOM series in folder.
+        Like 3D Slicer - automatically finds and loads all series.
+        """
+        try:
+            self.log_status(f"🔍 Scanning for DICOM series...")
+            
+            # Use SeriesDiscovery to find all series
+            discovered_series = SeriesDiscovery.scan_folder_for_series(folder_path)
+            
+            if not discovered_series:
+                self.log_status("⚠️  No DICOM series found in this folder")
+                self.refresh_library()
+                return
+            
+            self.log_status(f"📊 Found {len(discovered_series)} series. Auto-loading...")
+            
+            # Load all series
+            loaded_count = 0
+            for i, series_info in enumerate(discovered_series, 1):
+                try:
+                    print(f"\n[{i}/{len(discovered_series)}] Loading: {series_info['series_description']}")
+                    self.log_status(f"⏳ [{i}/{len(discovered_series)}] Loading: {series_info['series_description']}...")
+                    
+                    # Load this series
+                    volume_result = VolumeLoader.load_dicom_series_from_files(
+                        series_info['dicom_files']
+                    )
+                    
+                    if volume_result and volume_result['volume'] is not None:
+                        # Create volume info dict
+                        volume_info = {
+                            'series_uid': series_info['series_uid'],
+                            'path': folder_path,
+                            'data': volume_result['volume'],
+                            'series_info': volume_result['series_info'],
+                            'type': 'volume_3d',
+                        }
+                        
+                        # Emit loaded volume
+                        self.series_loaded.emit(volume_info)
+                        
+                        # Also add to volumes panel
+                        self.on_volume_loaded(volume_info)
+                        
+                        self.log_status(f"✅ [{i}/{len(discovered_series)}] Loaded: {series_info['series_description']} - {volume_result['volume'].shape}")
+                        loaded_count += 1
+                    else:
+                        self.log_status(f"❌ [{i}/{len(discovered_series)}] Failed to load: {series_info['series_description']}")
+                
+                except Exception as e:
+                    self.log_status(f"❌ Error loading series {i}: {str(e)[:50]}")
+                    print(f"Error: {e}")
+                    import traceback
+                    traceback.print_exc()
+            
+            self.log_status(f"\n✅ Auto-discovery complete! Loaded {loaded_count}/{len(discovered_series)} series")
+            
+        except Exception as e:
+            self.log_status(f"❌ Error during auto-discovery: {str(e)}")
+            print(f"Error: {e}")
+            import traceback
+            traceback.print_exc()
 
     def refresh_library(self):
         """Scan and refresh file library"""
