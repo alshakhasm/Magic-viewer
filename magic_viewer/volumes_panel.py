@@ -258,10 +258,14 @@ class VolumesPanel(QFrame):
     def _create_series_tab(self):
         """Create series details table"""
         table = QTableWidget()
-        table.setColumnCount(2)
-        table.setHorizontalHeaderLabels(["Property", "Value"])
+        table.setColumnCount(6)
+        table.setHorizontalHeaderLabels(["Series #", "Series Description", "Modality", "Size", "Count", "Date Added"])
         table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeToContents)
         table.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
+        table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeToContents)
+        table.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeToContents)
+        table.horizontalHeader().setSectionResizeMode(4, QHeaderView.ResizeToContents)
+        table.horizontalHeader().setSectionResizeMode(5, QHeaderView.ResizeToContents)
         table.setSelectionBehavior(QAbstractItemView.SelectRows)
         table.setSelectionMode(QAbstractItemView.SingleSelection)
         table.setStyleSheet(self._create_table_style())
@@ -394,7 +398,7 @@ class VolumesPanel(QFrame):
             row += 1
     
     def on_study_selected(self):
-        """Handle study selection - show series details"""
+        """Handle study selection - show all series in this study"""
         self.series_table.setRowCount(0)
         
         # Get selected study (volume)
@@ -414,41 +418,55 @@ class VolumesPanel(QFrame):
         vol_info = self.volumes[vol_id]
         self.selected_volume_id = vol_id
         
-        # Show series details - avoid duplicating Studies table info
-        # Studies already shows: Series Description, Modality, Slices
-        # So show: additional metadata and volume dimensions
-        properties = []
+        # Display series information in table format
+        # For now, we have one series per study, so display the volume as a series
+        self.series_table.insertRow(0)
         
-        # Volume dimensions
+        # Series # (Column 0) - using SeriesNumber
+        series_num = vol_info.get('SeriesNumber', 0)
+        num_item = QTableWidgetItem(str(series_num))
+        num_item.setForeground(QColor("#d4af37"))
+        self.series_table.setItem(0, 0, num_item)
+        
+        # Series Description (Column 1)
+        series_desc = vol_info.get('SeriesDescription', 'Series')
+        desc_item = QTableWidgetItem(series_desc)
+        desc_item.setForeground(QColor("#00d084"))
+        self.series_table.setItem(0, 1, desc_item)
+        
+        # Modality (Column 2)
+        modality = vol_info.get('Modality', 'Unknown')
+        mod_item = QTableWidgetItem(modality)
+        mod_item.setForeground(QColor("#d4af37"))
+        self.series_table.setItem(0, 2, mod_item)
+        
+        # Size (Column 3) - image dimensions (Y×X format)
         volume_shape = vol_info.get('VolumeShape', (0, 0, 0))
-        if len(volume_shape) >= 3 and volume_shape[0] > 0:
-            properties.append(('Dimensions', f"{volume_shape[0]}×{volume_shape[1]}×{volume_shape[2]}"))
+        if len(volume_shape) >= 3:
+            size_str = f"{volume_shape[1]}×{volume_shape[2]}"
+        else:
+            size_str = "N/A"
+        size_item = QTableWidgetItem(size_str)
+        size_item.setForeground(QColor("#888"))
+        self.series_table.setItem(0, 3, size_item)
         
-        # Study date if available
-        study_date = vol_info.get('StudyDate', '')
-        if study_date:
-            properties.append(('Study Date', study_date))
+        # Count (Column 4) - number of slices
+        num_slices = vol_info.get('NumSlices', 0)
+        count_item = QTableWidgetItem(str(num_slices))
+        count_item.setForeground(QColor("#888"))
+        self.series_table.setItem(0, 4, count_item)
         
-        # If no properties, show a placeholder
-        if not properties:
-            properties.append(('Status', 'No additional details'))
+        # Date Added (Column 5)
+        date_added = vol_info.get('DateAdded', '')
+        if not date_added:
+            from datetime import datetime
+            date_added = datetime.now().strftime('%Y-...%S.%f')[:12]
+        added_item = QTableWidgetItem(date_added)
+        added_item.setForeground(QColor("#666"))
+        self.series_table.setItem(0, 5, added_item)
         
-        row_num = 0
-        for prop_name, prop_value in properties:
-            self.series_table.insertRow(row_num)
-            
-            # Property name
-            prop_item = QTableWidgetItem(prop_name)
-            prop_item.setForeground(QColor("#d4af37"))
-            prop_item.setFont(self._bold_font)
-            self.series_table.setItem(row_num, 0, prop_item)
-            
-            # Property value
-            val_item = QTableWidgetItem(str(prop_value))
-            val_item.setForeground(QColor("#00d084"))
-            self.series_table.setItem(row_num, 1, val_item)
-            
-            row_num += 1
+        # Store vol_id for reference
+        self.series_table.item(0, 0).setData(Qt.UserRole, vol_id)
     
     def on_series_selected(self):
         """Handle series selection"""
