@@ -91,6 +91,9 @@ class LibraryPage(QWidget):
         
         # Connect signal for when volumes are loaded
         self.series_loaded.connect(self.on_volume_loaded)
+        
+        # Connect signal for when volumes are removed
+        self.volumes_panel.volume_removed.connect(self.on_volume_removed)
 
     def _create_left_panel(self):
         """Create left panel with file browser and controls"""
@@ -462,10 +465,7 @@ class LibraryPage(QWidget):
                             'type': 'volume_3d',
                         }
                         
-                        # Emit loaded volume
-                        self.series_loaded.emit(volume_info)
-                        
-                        # Also add to volumes panel
+                        # Add to volumes panel (handles deduplication)
                         self.on_volume_loaded(volume_info)
                         
                         self.log_status(f"✅ [{i}/{len(discovered_series)}] Loaded: {series_info['series_description']} - {volume_result['volume'].shape}")
@@ -692,23 +692,19 @@ class LibraryPage(QWidget):
                 
                 # Check if it's a directory
                 if os.path.isdir(file_path):
-                    # It's a directory - add to library (STEP 1)
-                    self.log_status(f"✅ STEP 1: Adding folder to library: {file_path}")
+                    # It's a directory - auto-discover DICOM series
+                    self.log_status(f"📂 Dropped folder: {file_path}")
                     self.library.root_path = file_path
-                    self.refresh_library()
+                    self.auto_discover_series(file_path)
                     break
                 elif os.path.isfile(file_path):
                     # It's a file - check if it's a valid medical image
                     if self.is_dicom_file(file_path):
-                        # Add parent folder to library instead
+                        # Add parent folder to library and auto-discover
                         parent_dir = os.path.dirname(file_path)
-                        self.log_status(f"✅ STEP 1: Adding folder to library: {parent_dir}")
+                        self.log_status(f"📂 Dropped file in folder: {parent_dir}")
                         self.library.root_path = parent_dir
-                        self.refresh_library()
-                        # Auto-select the dropped file
-                        self.current_file = file_path
-                        self.path_display.setText(file_path)
-                        self.preview_metadata()
+                        self.auto_discover_series(parent_dir)
                     else:
                         self.log_status("❌ File is not a supported medical image format")
         else:
@@ -824,22 +820,43 @@ class LibraryPage(QWidget):
             cursor.removeSelectedText()
 
     def on_volume_loaded(self, volume_info):
-        """Handle when a volume is loaded - update volumes panel"""
+        """Handle when a volume is loaded - update volumes panel and metadata display"""
         try:
-            # Generate unique volume ID (use timestamp + patient name)
-            import time
-            volume_id = f"vol_{int(time.time() * 1000)}"
+            # Extract series UID for deduplication
+            series_info = volume_info.get('series_info', {})
+            series_uid = series_info.get('SeriesInstanceUID', None)
+            
+            # Use SeriesInstanceUID as unique identifier (prevents duplicates)
+            if series_uid and series_uid != 'N/A':
+                volume_id = f"series_{series_uid}"
+            else:
+                # Fallback: use timestamp if no SeriesInstanceUID
+                import time
+                volume_id = f"vol_{int(time.time() * 1000)}"
+            
+            # Check if volume already exists (deduplication)
+            if volume_id in self.loaded_volumes:
+                self.log_status(f"⏭️  Volume already in library (skipping duplicate): {series_info.get('SeriesDescription', 'Unknown')}")
+                return
             
             # Store volume info
             self.loaded_volumes[volume_id] = volume_info
             
-            # Extract series information
+            # Extract series information (complete metadata)
             series_info = volume_info.get('series_info', {})
+            
+            # Extract available metadata fields
             patient_name = series_info.get('PatientName', 'Unknown Patient')
+            patient_id = series_info.get('PatientID', 'N/A')
             modality = series_info.get('Modality', 'Unknown')
             series_desc = series_info.get('SeriesDescription', 'No description')
             series_num = series_info.get('SeriesNumber', 0)
             num_slices = series_info.get('NumSlices', 0)
+            series_uid = series_info.get('SeriesInstanceUID', 'N/A')
+            
+            # Additional DICOM fields if available
+            birth_date = series_info.get('BirthDate', 'N/A')
+            study_date = series_info.get('StudyDate', 'N/A')
             
             # Volume shape is (z, y, x)
             volume_data = volume_info.get('data')
@@ -852,6 +869,7 @@ class LibraryPage(QWidget):
             # Build volume display info dict
             volume_display = {
                 'PatientName': patient_name,
+                'PatientID': patient_id,
                 'Modality': modality,
                 'SeriesDescription': series_desc,
                 'SeriesNumber': series_num,
@@ -860,8 +878,27 @@ class LibraryPage(QWidget):
                 'path': volume_info.get('path', '')
             }
             
-            # Add to volumes panel (pass volume_id and volume_info separately)
+            # Store complete metadata for display
+            self.current_metadata = {
+                'PatientName': patient_name,
+                'PatientID': patient_id,
+                'Modality': modality,
+                'SeriesDescription': series_desc,
+                'SeriesNumber': series_num,
+                'SeriesInstanceUID': series_uid,
+                'NumSlices': num_slices,
+                'BirthDate': birth_date,
+                'StudyDate': study_date,
+                'VolumeShape': f"{volume_shape[0]} × {volume_shape[1]} × {volume_shape[2]}",
+                'Spacing': volume_info.get('spacing', 'N/A'),
+                'Path': volume_info.get('path', 'N/A'),
+            }
+            
+            # Add to volumes panel
             self.volumes_panel.add_volume(volume_id, volume_display)
+            
+            # Display metadata in metadata panel
+            self.display_volume_metadata(self.current_metadata)
             
             # Save volumes to persistence
             self.save_volumes()
@@ -872,6 +909,96 @@ class LibraryPage(QWidget):
             self.log_status(f"⚠️  Volume add error: {str(e)[:80]}")
             import traceback
             print(f"Error in on_volume_loaded: {traceback.format_exc()}")
+
+    def on_volume_removed(self, volume_id):
+        """Handle when a volume is removed from library"""
+        try:
+            # Remove from loaded_volumes dict
+            if volume_id in self.loaded_volumes:
+                removed_vol = self.loaded_volumes[volume_id]
+                del self.loaded_volumes[volume_id]
+                
+                # Get info for logging
+                patient_name = removed_vol.get('PatientName', 'Unknown')
+                series_desc = removed_vol.get('SeriesDescription', 'Series')
+                
+                # Save updated library
+                self.save_volumes()
+                
+                self.log_status(f"🗑️  Removed: {patient_name} - {series_desc}")
+            
+        except Exception as e:
+            self.log_status(f"❌ Error removing volume: {str(e)[:80]}")
+            import traceback
+            print(f"Error in on_volume_removed: {traceback.format_exc()}")
+
+    def display_volume_metadata(self, metadata_dict):
+        """Display comprehensive metadata from loaded volume"""
+        try:
+            # Format metadata for display
+            metadata_lines = []
+            
+            # Key sections for organized display
+            patient_section = [
+                ("Patient Name", metadata_dict.get('PatientName', 'N/A')),
+                ("Patient ID", metadata_dict.get('PatientID', 'N/A')),
+                ("Birth Date", metadata_dict.get('BirthDate', 'N/A')),
+            ]
+            
+            series_section = [
+                ("Modality", metadata_dict.get('Modality', 'N/A')),
+                ("Series Description", metadata_dict.get('SeriesDescription', 'N/A')),
+                ("Series Number", metadata_dict.get('SeriesNumber', 'N/A')),
+                ("Series UID", metadata_dict.get('SeriesInstanceUID', 'N/A')[:30] + "..."),
+            ]
+            
+            volume_section = [
+                ("Number of Slices", metadata_dict.get('NumSlices', 'N/A')),
+                ("Volume Shape (Z×Y×X)", metadata_dict.get('VolumeShape', 'N/A')),
+                ("Spacing", metadata_dict.get('Spacing', 'N/A')),
+            ]
+            
+            dates_section = [
+                ("Study Date", metadata_dict.get('StudyDate', 'N/A')),
+                ("Path", metadata_dict.get('Path', 'N/A')[:60] + "..."),
+            ]
+            
+            # Build formatted text
+            metadata_lines.append("═" * 60)
+            metadata_lines.append("📋 PATIENT INFORMATION")
+            metadata_lines.append("─" * 60)
+            for label, value in patient_section:
+                metadata_lines.append(f"  {label:.<30} {value}")
+            
+            metadata_lines.append("")
+            metadata_lines.append("═" * 60)
+            metadata_lines.append("📊 SERIES INFORMATION")
+            metadata_lines.append("─" * 60)
+            for label, value in series_section:
+                metadata_lines.append(f"  {label:.<30} {value}")
+            
+            metadata_lines.append("")
+            metadata_lines.append("═" * 60)
+            metadata_lines.append("🔷 VOLUME INFORMATION")
+            metadata_lines.append("─" * 60)
+            for label, value in volume_section:
+                metadata_lines.append(f"  {label:.<30} {value}")
+            
+            metadata_lines.append("")
+            metadata_lines.append("═" * 60)
+            metadata_lines.append("📅 ADDITIONAL")
+            metadata_lines.append("─" * 60)
+            for label, value in dates_section:
+                metadata_lines.append(f"  {label:.<30} {value}")
+            
+            metadata_lines.append("═" * 60)
+            
+            # Update metadata text display
+            self.metadata_text.setPlainText("\n".join(metadata_lines))
+            
+        except Exception as e:
+            self.metadata_text.setPlainText(f"Error displaying metadata: {str(e)}")
+            print(f"Error in display_volume_metadata: {e}")
 
     def load_saved_volumes(self):
         """Load previously saved volumes from library persistence"""
@@ -885,7 +1012,21 @@ class LibraryPage(QWidget):
                 # Add each saved volume to the volumes panel
                 for volume_id, volume_info in saved_volumes.items():
                     try:
-                        self.volumes_panel.add_volume(volume_id, volume_info)
+                        # Ensure all required fields exist (for backward compatibility)
+                        volume_display = {
+                            'PatientName': volume_info.get('PatientName', 'Unknown'),
+                            'PatientID': volume_info.get('PatientID', 'N/A'),
+                            'Modality': volume_info.get('Modality', 'Unknown'),
+                            'SeriesDescription': volume_info.get('SeriesDescription', 'Series'),
+                            'SeriesNumber': volume_info.get('SeriesNumber', 0),
+                            'NumSlices': volume_info.get('NumSlices', volume_info.get('slices', 0)),
+                            'VolumeShape': volume_info.get('VolumeShape', (0, 0, 0)),
+                            'path': volume_info.get('path', ''),
+                            'SeriesInstanceUID': volume_info.get('SeriesInstanceUID', 'N/A'),
+                            'BirthDate': volume_info.get('BirthDate', ''),
+                            'StudyDate': volume_info.get('StudyDate', ''),
+                        }
+                        self.volumes_panel.add_volume(volume_id, volume_display)
                     except Exception as e:
                         print(f"⚠️  Could not load volume {volume_id}: {e}")
             else:

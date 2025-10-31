@@ -74,9 +74,10 @@ class SeriesDiscovery:
         # Step 3: Build series info list (sorted by series number)
         series_list = []
         for series_uid, files_info in series_dict.items():
-            # Only include series with at least 2 slices (incomplete series filtering)
-            if len(files_info) < 2:
-                print(f"⏭️  Skipping series {series_uid[:8]}... ({len(files_info)} file)")
+            # Accept series with any number of files (even single files like scouts/localizers)
+            # Only skip empty series
+            if len(files_info) < 1:
+                print(f"⏭️  Skipping empty series {series_uid[:8]}...")
                 continue
             
             # Get metadata from first file

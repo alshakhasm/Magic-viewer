@@ -18,6 +18,7 @@ import sys
 from magic_viewer.spec_kit_integration import SpecKitTheme
 from magic_viewer.ui_library_page import LibraryPage
 from magic_viewer.ui_dicom_viewer import DicomViewerUI
+from magic_viewer.settings_dialog import SettingsDialog
 
 
 class MagicViewerApp(QMainWindow):
@@ -295,6 +296,32 @@ class MagicViewerApp(QMainWindow):
         """)
         layout.addWidget(info, 0)
 
+        layout.addSpacing(20)
+
+        # Settings button
+        self.settings_btn = QPushButton("⚙️  Settings")
+        self.settings_btn.setFont(QFont("Menlo", 9, QFont.Bold))
+        self.settings_btn.setMinimumHeight(40)
+        self.settings_btn.setMaximumWidth(120)
+        self.settings_btn.setStyleSheet("""
+            QPushButton {
+                background-color: #2d5a5a;
+                color: #00d084;
+                border: 1px solid #00a860;
+                border-radius: 3px;
+                padding: 4px 10px;
+                font-weight: bold;
+            }
+            QPushButton:hover {
+                background-color: #3d7a7a;
+            }
+            QPushButton:pressed {
+                background-color: #1d4a4a;
+            }
+        """)
+        self.settings_btn.clicked.connect(self.open_settings)
+        layout.addWidget(self.settings_btn, 0)
+
         return bar
 
     def connect_signals(self):
@@ -302,6 +329,14 @@ class MagicViewerApp(QMainWindow):
         # When a file is selected in library, show it in viewer
         self.library_page.series_loaded.connect(self.on_file_loaded)
         self.library_page.file_selected.connect(self.on_file_selected)
+
+    def open_settings(self):
+        """Open settings dialog"""
+        try:
+            dialog = SettingsDialog(self)
+            dialog.exec()
+        except Exception as e:
+            print(f"Error opening settings: {e}")
 
     def switch_to_library(self):
         """Switch to library tab"""

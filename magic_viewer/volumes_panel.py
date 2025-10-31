@@ -102,6 +102,28 @@ class VolumesPanel(QFrame):
         clear_btn.clicked.connect(self.clear_all)
         control_layout.addWidget(clear_btn)
         
+        # Delete selected row button
+        delete_btn = QPushButton("🗑️  Remove Selected")
+        delete_btn.setMinimumHeight(28)
+        delete_btn.setStyleSheet("""
+            QPushButton {
+                background-color: #ff6b6b;
+                color: #1a1a1a;
+                border: none;
+                border-radius: 4px;
+                font-weight: bold;
+                padding: 4px 12px;
+            }
+            QPushButton:hover {
+                background-color: #ff8080;
+            }
+            QPushButton:pressed {
+                background-color: #ff5252;
+            }
+        """)
+        delete_btn.clicked.connect(self.delete_selected)
+        control_layout.addWidget(delete_btn)
+        
         control_layout.addStretch()
         layout.addLayout(control_layout)
     
@@ -375,19 +397,73 @@ class VolumesPanel(QFrame):
                 vol_info = self.volumes[vol_id]
                 self.volume_selected.emit(vol_info)
     
+    def delete_selected(self):
+        """Delete selected row(s) from the active tab"""
+        # Get current tab
+        current_tab = self.tabs.currentWidget()
+        
+        # Handle Series tab
+        if current_tab == self.series_table:
+            selected_rows = self.series_table.selectedIndexes()
+            if selected_rows:
+                row = selected_rows[0].row()
+                vol_id_item = self.series_table.item(row, 6)
+                if vol_id_item:
+                    vol_id = vol_id_item.data(Qt.UserRole)
+                    if vol_id and vol_id in self.volumes:
+                        del self.volumes[vol_id]
+                        self.volume_removed.emit(vol_id)
+                        self.refresh_tables()
+        
+        # Handle Patients tab
+        elif current_tab == self.patients_table:
+            selected_rows = self.patients_table.selectedIndexes()
+            if selected_rows:
+                row = selected_rows[0].row()
+                patient_item = self.patients_table.item(row, 0)
+                if patient_item:
+                    patient_name = patient_item.text().replace("👤 ", "").strip()
+                    # Remove all volumes for this patient
+                    vol_ids_to_remove = [
+                        vol_id for vol_id, vol_info in self.volumes.items()
+                        if vol_info.get('PatientName', 'Unknown') == patient_name
+                    ]
+                    for vol_id in vol_ids_to_remove:
+                        del self.volumes[vol_id]
+                        self.volume_removed.emit(vol_id)
+                    self.refresh_tables()
+        
+        # Handle Studies tab
+        elif current_tab == self.studies_table:
+            selected_rows = self.studies_table.selectedIndexes()
+            if selected_rows:
+                row = selected_rows[0].row()
+                patient_item = self.studies_table.item(row, 0)
+                if patient_item:
+                    patient_name = patient_item.text().replace("👤 ", "").strip()
+                    # Remove all volumes for this patient (same as patients tab)
+                    vol_ids_to_remove = [
+                        vol_id for vol_id, vol_info in self.volumes.items()
+                        if vol_info.get('PatientName', 'Unknown') == patient_name
+                    ]
+                    for vol_id in vol_ids_to_remove:
+                        del self.volumes[vol_id]
+                        self.volume_removed.emit(vol_id)
+                    self.refresh_tables()
+    
     def clear_all(self):
         """Clear all volumes"""
         vol_ids = list(self.volumes.keys())
         for vol_id in vol_ids:
             self.volume_removed.emit(vol_id)
         self.volumes.clear()
-        self.refresh_tree()
+        self.refresh_tables()
     
     def remove_volume(self, volume_id):
         """Remove a volume"""
         if volume_id in self.volumes:
             del self.volumes[volume_id]
-            self.refresh_tree()
+            self.refresh_tables()
     
     def get_volume_count(self):
         """Get number of loaded volumes"""
