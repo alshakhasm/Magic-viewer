@@ -94,6 +94,12 @@ class LibraryPage(QWidget):
         
         # Connect signal for when volumes are removed
         self.volumes_panel.volume_removed.connect(self.on_volume_removed)
+        # Connect request from volumes panel to load a study (folder)
+        try:
+            self.volumes_panel.study_load_requested.connect(self.auto_discover_series)
+        except Exception:
+            # If volumes_panel doesn't implement the signal for some reason, ignore
+            pass
 
     def _create_left_panel(self):
         """Create left panel with file browser and controls"""

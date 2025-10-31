@@ -5,11 +5,12 @@ Volume Management Panel - Display and manage loaded 3D volumes
 
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QFrame, QLabel, QTableWidget, 
-    QTableWidgetItem, QPushButton, QTabWidget, QHeaderView, QAbstractItemView
+    QTableWidgetItem, QPushButton, QTabWidget, QHeaderView, QAbstractItemView, QFileDialog
 )
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QFont, QColor
 from datetime import datetime
+import os
 
 
 class VolumesPanel(QFrame):
@@ -17,6 +18,7 @@ class VolumesPanel(QFrame):
     
     volume_selected = Signal(dict)  # Emits volume info when selected
     volume_removed = Signal(str)     # Emits volume ID when removed
+    study_load_requested = Signal(str)  # Emits a folder path to request loading a study
     
     def __init__(self):
         super().__init__()
@@ -123,6 +125,28 @@ class VolumesPanel(QFrame):
         """)
         delete_btn.clicked.connect(self.delete_selected)
         control_layout.addWidget(delete_btn)
+
+        # Load Study button - triggers a folder select and emits a signal
+        load_study_btn = QPushButton("📂  Load Study")
+        load_study_btn.setMinimumHeight(28)
+        load_study_btn.setStyleSheet("""
+            QPushButton {
+                background-color: #00d084;
+                color: #1a1a1a;
+                border: none;
+                border-radius: 4px;
+                font-weight: bold;
+                padding: 4px 12px;
+            }
+            QPushButton:hover {
+                background-color: #00ff9a;
+            }
+            QPushButton:pressed {
+                background-color: #00a860;
+            }
+        """)
+        load_study_btn.clicked.connect(self.load_study_clicked)
+        control_layout.addWidget(load_study_btn)
         
         control_layout.addStretch()
         layout.addLayout(control_layout)
@@ -476,3 +500,14 @@ class VolumesPanel(QFrame):
             patient_name = vol_info.get('PatientName', 'Unknown')
             patients.add(patient_name)
         return len(patients)
+
+    def load_study_clicked(self):
+        """Open a folder selector and emit a study load request"""
+        try:
+            folder = QFileDialog.getExistingDirectory(self, "Select Study Folder", os.path.expanduser("~"))
+            if folder:
+                # Emit signal for LibraryPage (or parent) to handle discovery/loading
+                self.study_load_requested.emit(folder)
+        except Exception:
+            # Fail silently - UI will not crash from dialog errors
+            pass

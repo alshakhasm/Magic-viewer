@@ -19,6 +19,7 @@ from magic_viewer.spec_kit_integration import SpecKitTheme
 from magic_viewer.ui_library_page import LibraryPage
 from magic_viewer.ui_dicom_viewer import DicomViewerUI
 from magic_viewer.settings_dialog import SettingsDialog
+from magic_viewer.ui_dev_tools import DevToolsPage
 
 
 class MagicViewerApp(QMainWindow):
@@ -38,6 +39,7 @@ class MagicViewerApp(QMainWindow):
         # Initialize pages
         self.library_page = LibraryPage()
         self.viewer_page = DicomViewerUI()
+        self.dev_tools_page = DevToolsPage()
 
         # Build UI
         self.init_ui()
@@ -73,6 +75,7 @@ class MagicViewerApp(QMainWindow):
         # Add pages to tabs
         self.tabs.addTab(self.library_page, "📚 Library Browser")
         self.tabs.addTab(self.viewer_page, "👁️  DICOM Viewer")
+        self.tabs.addTab(self.dev_tools_page, "⚙️  Development")
         
         # Hide tab bar (we're using top bar instead)
         self.tabs.tabBar().hide()
@@ -298,6 +301,32 @@ class MagicViewerApp(QMainWindow):
 
         layout.addSpacing(20)
 
+        # Dev Tools button
+        self.dev_btn = QPushButton("⚙️  Development")
+        self.dev_btn.setFont(QFont("Menlo", 9, QFont.Bold))
+        self.dev_btn.setMinimumHeight(40)
+        self.dev_btn.setMaximumWidth(150)
+        self.dev_btn.setStyleSheet("""
+            QPushButton {
+                background-color: #2d2d2d;
+                color: #00d084;
+                border: 1px solid #d4af37;
+                border-radius: 3px;
+                padding: 4px 10px;
+                font-weight: bold;
+            }
+            QPushButton:hover {
+                background-color: #3d3d3d;
+            }
+            QPushButton:pressed {
+                background-color: #1a1a1a;
+            }
+        """)
+        self.dev_btn.clicked.connect(self.switch_to_dev_tools)
+        layout.addWidget(self.dev_btn, 0)
+
+        layout.addSpacing(10)
+
         # Settings button
         self.settings_btn = QPushButton("⚙️  Settings")
         self.settings_btn.setFont(QFont("Menlo", 9, QFont.Bold))
@@ -401,6 +430,51 @@ class MagicViewerApp(QMainWindow):
         """)
         # Show layout buttons in viewer view
         self._show_layout_buttons()
+
+    def switch_to_dev_tools(self):
+        """Switch to development tools tab"""
+        self.tabs.setCurrentIndex(2)
+        self.dev_btn.setStyleSheet("""
+            QPushButton {
+                background-color: #00d084;
+                color: #1a1a1a;
+                border: none;
+                border-radius: 0px;
+                padding: 6px 20px;
+                font-weight: bold;
+            }
+            QPushButton:hover {
+                background-color: #00ff9a;
+            }
+        """)
+        self.lib_btn.setStyleSheet("""
+            QPushButton {
+                background-color: #2d2d2d;
+                color: #00d084;
+                border: none;
+                border-radius: 0px;
+                padding: 6px 20px;
+                font-weight: bold;
+            }
+            QPushButton:hover {
+                background-color: #3d3d3d;
+            }
+        """)
+        self.viewer_btn.setStyleSheet("""
+            QPushButton {
+                background-color: #2d2d2d;
+                color: #00d084;
+                border: none;
+                border-radius: 0px;
+                padding: 6px 20px;
+                font-weight: bold;
+            }
+            QPushButton:hover {
+                background-color: #3d3d3d;
+            }
+        """)
+        # Hide layout buttons in dev tools view
+        self._hide_layout_buttons()
 
     def set_layout_2d(self):
         """Switch to 2D layout"""
