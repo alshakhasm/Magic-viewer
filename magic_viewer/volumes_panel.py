@@ -404,13 +404,24 @@ class VolumesPanel(QFrame):
         vol_info = self.volumes[vol_id]
         self.selected_volume_id = vol_id
         
-        # Show series details as Property/Value pairs - essential info only
-        properties = [
-            ('Series', vol_info.get('SeriesDescription', 'Unknown')),
-            ('Modality', vol_info.get('Modality', 'Unknown')),
-            ('Slices', str(vol_info.get('NumSlices', 0))),
-            ('Patient', vol_info.get('PatientName', 'Unknown')),
-        ]
+        # Show series details - avoid duplicating Studies table info
+        # Studies already shows: Series Description, Modality, Slices
+        # So show: additional metadata and volume dimensions
+        properties = []
+        
+        # Volume dimensions
+        volume_shape = vol_info.get('VolumeShape', (0, 0, 0))
+        if len(volume_shape) >= 3 and volume_shape[0] > 0:
+            properties.append(('Dimensions', f"{volume_shape[0]}×{volume_shape[1]}×{volume_shape[2]}"))
+        
+        # Study date if available
+        study_date = vol_info.get('StudyDate', '')
+        if study_date:
+            properties.append(('Study Date', study_date))
+        
+        # If no properties, show a placeholder
+        if not properties:
+            properties.append(('Status', 'No additional details'))
         
         row_num = 0
         for prop_name, prop_value in properties:
