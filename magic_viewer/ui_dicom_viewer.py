@@ -89,6 +89,18 @@ class DicomViewerUI(QWidget):
         left_layout = QVBoxLayout()
         left_layout.setContentsMargins(12, 12, 12, 12)
         left_layout.setSpacing(12)
+
+        # Sidebar module infrastructure
+        self.sidebar_modules = {}
+        self.module_selector = QComboBox()
+        self.module_selector.setStyleSheet("margin-bottom: 6px;")
+        left_layout.addWidget(self.module_selector)
+
+        self.module_stack = QWidget()
+        self.module_stack_layout = QVBoxLayout(self.module_stack)
+        self.module_stack_layout.setContentsMargins(0, 0, 0, 0)
+        self.module_stack_layout.setSpacing(12)
+        left_layout.addWidget(self.module_stack, 1)
         
         # File Operations Card
         file_card = SpecKitCard("📂 File Operations")
@@ -108,7 +120,8 @@ class DicomViewerUI(QWidget):
         for widget in [load_btn, recent_btn, close_btn]:
             file_layout.addWidget(widget)
         file_card.layout.addLayout(file_layout)
-        left_layout.addWidget(file_card)
+        self.sidebar_modules["File Operations"] = file_card
+        self.module_stack_layout.addWidget(file_card)
         
         # Patient Info Card
         info_card = SpecKitCard("👤 Patient Information")
@@ -128,7 +141,8 @@ class DicomViewerUI(QWidget):
         info_layout.addWidget(self.series_desc_label)
         
         info_card.layout.addLayout(info_layout)
-        left_layout.addWidget(info_card)
+        self.sidebar_modules["Patient Information"] = info_card
+        self.module_stack_layout.addWidget(info_card)
         
         # Slice Navigation Card
         nav_card = SpecKitCard("🎚️ Slice Navigation")
@@ -162,7 +176,8 @@ class DicomViewerUI(QWidget):
         nav_layout.addLayout(slice_spin_layout)
         
         nav_card.layout.addLayout(nav_layout)
-        left_layout.addWidget(nav_card)
+        self.sidebar_modules["Slice Navigation"] = nav_card
+        self.module_stack_layout.addWidget(nav_card)
         
         # Window/Level Adjustment Card
         wl_card = SpecKitCard("🎨 Window/Level")
@@ -198,7 +213,8 @@ class DicomViewerUI(QWidget):
         wl_layout.addLayout(preset_layout)
         
         wl_card.layout.addLayout(wl_layout)
-        left_layout.addWidget(wl_card)
+        self.sidebar_modules["Window / Level"] = wl_card
+        self.module_stack_layout.addWidget(wl_card)
         
         # Tools Card
         tools_card = SpecKitCard("🔧 Tools")
@@ -218,8 +234,17 @@ class DicomViewerUI(QWidget):
         tools_layout.addWidget(export_btn)
         
         tools_card.layout.addLayout(tools_layout)
-        left_layout.addWidget(tools_card)
-        
+        self.sidebar_modules["Tools"] = tools_card
+        self.module_stack_layout.addWidget(tools_card)
+
+        # Populate module selector and show first module
+        for widget in self.sidebar_modules.values():
+            widget.hide()
+        if self.sidebar_modules:
+            self.module_selector.addItems(list(self.sidebar_modules.keys()))
+            self.module_selector.currentTextChanged.connect(self.show_sidebar_module)
+            self.show_sidebar_module(self.module_selector.currentText())
+
         left_layout.addStretch()
         
         left_panel.setLayout(left_layout)
@@ -489,6 +514,11 @@ class DicomViewerUI(QWidget):
         # RIGHT PANEL HIDDEN
         # main_layout.addWidget(right_panel, 0)
     
+    def show_sidebar_module(self, module_name):
+        """Show only the selected sidebar module."""
+        for name, widget in self.sidebar_modules.items():
+            widget.setVisible(name == module_name)
+
     def setup_keyboard_shortcuts(self):
         """Setup keyboard shortcuts for common operations"""
         # TODO: Implement keyboard shortcuts
