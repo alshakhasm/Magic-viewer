@@ -35,9 +35,9 @@ class VolumesPanel(QFrame):
         """Initialize volumes panel UI - 2 columns (Patients | Studies) focused on study metadata"""
         self.setStyleSheet("""
             QFrame {
-                background-color: #1a1a1a;
-                border: 1px solid #2d2d2d;
-                border-radius: 4px;
+                background-color: #121212;
+                border: 1px solid #1f1f1f;
+                border-radius: 6px;
             }
         """)
         
@@ -48,12 +48,12 @@ class VolumesPanel(QFrame):
         # Header
         header = QLabel("📚 DICOM Database")
         header.setFont(QFont("Menlo", 13, QFont.Bold))
-        header.setStyleSheet("color: #d4af37;")
+        header.setStyleSheet("color: #8fffc3; padding-left: 4px;")
         layout.addWidget(header)
         
         # Create horizontal splitter for 2 columns
         columns_splitter = QSplitter(Qt.Horizontal)
-        columns_splitter.setStyleSheet("QSplitter::handle { background-color: #2d2d2d; }")
+        columns_splitter.setStyleSheet("QSplitter::handle { background-color: #1f1f1f; }")
         
         # Create 2 columns
         self.patients_table = self._create_patients_tab()
@@ -91,18 +91,18 @@ class VolumesPanel(QFrame):
         clear_btn.setMinimumHeight(28)
         clear_btn.setStyleSheet("""
             QPushButton {
-                background-color: #d4af37;
-                color: #1a1a1a;
-                border: none;
+                background-color: #294a43;
+                color: #d0f5ea;
+                border: 1px solid #3b6a60;
                 border-radius: 4px;
                 font-weight: bold;
                 padding: 4px 12px;
             }
             QPushButton:hover {
-                background-color: #e5c158;
+                background-color: #356258;
             }
             QPushButton:pressed {
-                background-color: #c9a030;
+                background-color: #21413a;
             }
         """)
         clear_btn.clicked.connect(self.clear_all)
@@ -113,18 +113,18 @@ class VolumesPanel(QFrame):
         delete_btn.setMinimumHeight(28)
         delete_btn.setStyleSheet("""
             QPushButton {
-                background-color: #ff6b6b;
-                color: #1a1a1a;
-                border: none;
+                background-color: #5b2f35;
+                color: #f6dada;
+                border: 1px solid #7b3f47;
                 border-radius: 4px;
                 font-weight: bold;
                 padding: 4px 12px;
             }
             QPushButton:hover {
-                background-color: #ff8080;
+                background-color: #6d3a42;
             }
             QPushButton:pressed {
-                background-color: #ff5252;
+                background-color: #472328;
             }
         """)
         delete_btn.clicked.connect(self.delete_selected)
@@ -135,18 +135,18 @@ class VolumesPanel(QFrame):
         load_study_btn.setMinimumHeight(28)
         load_study_btn.setStyleSheet("""
             QPushButton {
-                background-color: #00d084;
-                color: #1a1a1a;
-                border: none;
+                background-color: #2e8a6b;
+                color: #0f1f1c;
+                border: 1px solid #3fa784;
                 border-radius: 4px;
                 font-weight: bold;
                 padding: 4px 12px;
             }
             QPushButton:hover {
-                background-color: #00ff9a;
+                background-color: #36a37d;
             }
             QPushButton:pressed {
-                background-color: #00a860;
+                background-color: #207859;
             }
         """)
         load_study_btn.clicked.connect(self.load_study_clicked)
@@ -157,18 +157,18 @@ class VolumesPanel(QFrame):
         quick_load_btn.setMinimumHeight(28)
         quick_load_btn.setStyleSheet("""
             QPushButton {
-                background-color: #4a90e2;
-                color: #ffffff;
-                border: none;
+                background-color: #345a89;
+                color: #e0ecff;
+                border: 1px solid #4675b0;
                 border-radius: 4px;
                 font-weight: bold;
                 padding: 4px 12px;
             }
             QPushButton:hover {
-                background-color: #5aa3ff;
+                background-color: #3e6ca3;
             }
             QPushButton:pressed {
-                background-color: #3a7acc;
+                background-color: #2a4c74;
             }
         """)
         quick_load_btn.clicked.connect(self.quick_load_study)
@@ -182,8 +182,8 @@ class VolumesPanel(QFrame):
         frame = QFrame()
         frame.setStyleSheet("""
             QFrame {
-                background-color: #1a1a1a;
-                border: 2px solid #00d084;
+                background-color: #181818;
+                border: 1px solid #0f3830;
                 border-radius: 6px;
                 margin: 4px;
                 padding: 0px;
@@ -198,10 +198,10 @@ class VolumesPanel(QFrame):
         header.setFont(QFont("Menlo", 12, QFont.Bold))
         header.setStyleSheet("""
             QLabel {
-                color: #d4af37;
-                background-color: #0a3a2a;
-                padding: 12px;
-                border-bottom: 2px solid #00d084;
+                color: #8fffc3;
+                background-color: #0f2220;
+                padding: 10px;
+                border-bottom: 1px solid #0f3830;
             }
         """)
         layout.addWidget(header)
@@ -215,37 +215,37 @@ class VolumesPanel(QFrame):
         """Create common table stylesheet"""
         return """
             QTableWidget {
-                background-color: #242424;
-                gridline-color: #1a1a1a;
-                border: 1px solid #2d2d2d;
+                background-color: #151515;
+                gridline-color: #1f1f1f;
+                border: 1px solid #242424;
                 border-radius: 4px;
                 margin: 0px;
                 padding: 0px;
             }
             QTableWidget::item {
                 padding: 8px;
-                color: #00d084;
+                color: #d0f5ea;
                 font-family: Menlo;
                 font-size: 11px;
                 border: none;
             }
             QTableWidget::item:selected {
-                background-color: #00a860;
-                color: #1a1a1a;
+                background-color: #1e463f;
+                color: #e1fff4;
             }
             QHeaderView::section {
-                background-color: #1a1a1a;
-                color: #d4af37;
-                padding: 10px;
+                background-color: #181818;
+                color: #8fffc3;
+                padding: 8px;
                 border: none;
-                border-bottom: 2px solid #00d084;
+                border-bottom: 1px solid #0f3830;
                 font-weight: bold;
                 font-family: Menlo;
                 font-size: 11px;
             }
             QTableWidget::verticalHeader {
-                background-color: #1a1a1a;
-                color: #666;
+                background-color: #181818;
+                color: #4d746c;
                 width: 30px;
             }
         """
@@ -260,9 +260,7 @@ class VolumesPanel(QFrame):
         table.setSelectionMode(QAbstractItemView.SingleSelection)
         table.setStyleSheet(self._create_table_style())
         table.setMinimumHeight(250)
-        table.setRowHeight(0, 35)
-        table.setWordWrap(True)
-        table.verticalHeader().setDefaultSectionSize(60)
+        table.verticalHeader().setDefaultSectionSize(34)
         return table
     
     def _create_studies_tab(self):
@@ -285,7 +283,7 @@ class VolumesPanel(QFrame):
         table.setSelectionMode(QAbstractItemView.SingleSelection)
         table.setStyleSheet(self._create_table_style())
         table.setMinimumHeight(250)
-        table.setRowHeight(0, 35)
+        table.verticalHeader().setDefaultSectionSize(34)
         return table
     
     def _create_series_tab(self):
@@ -303,7 +301,7 @@ class VolumesPanel(QFrame):
         table.setSelectionMode(QAbstractItemView.SingleSelection)
         table.setStyleSheet(self._create_table_style())
         table.setMinimumHeight(250)
-        table.setRowHeight(0, 35)
+        table.verticalHeader().setDefaultSectionSize(34)
         return table
     
     def add_volume(self, volume_id, volume_info):
@@ -352,7 +350,7 @@ class VolumesPanel(QFrame):
             
             # Patient name only - studies shown in Studies column
             name_item = QTableWidgetItem(f"👤 {patient_name}")
-            name_item.setForeground(QColor("#d4af37"))
+            name_item.setForeground(QColor("#8fffc3"))
             name_item.setFont(QFont("Menlo", 11, QFont.Bold))
             self.patients_table.setItem(row, 0, name_item)
             
@@ -424,13 +422,13 @@ class VolumesPanel(QFrame):
             # Column 0: Study Description
             study_desc = study_data['study_desc']
             desc_item = QTableWidgetItem(study_desc)
-            desc_item.setForeground(QColor("#00d084"))
+            desc_item.setForeground(QColor("#8fffc3"))
             self.studies_table.setItem(row, 0, desc_item)
             
             # Column 1: Study Date
             study_date = study_data['study_date']
             date_item = QTableWidgetItem(study_date)
-            date_item.setForeground(QColor("#d4af37"))
+            date_item.setForeground(QColor("#7fbfb1"))
             self.studies_table.setItem(row, 1, date_item)
             
             # Column 2: Study ID (extract just the study number from the UID)
@@ -439,19 +437,19 @@ class VolumesPanel(QFrame):
                 # Extract last segment from StudyInstanceUID as a readable study number
                 study_id = study_uid.split('.')[-1] if study_uid and study_uid != 'unknown' else 'Unknown'
             id_item = QTableWidgetItem(study_id)
-            id_item.setForeground(QColor("#888"))
+            id_item.setForeground(QColor("#6a8f88"))
             self.studies_table.setItem(row, 2, id_item)
             
             # Column 3: Series Count
             series_count = study_data['series_count']
             series_item = QTableWidgetItem(str(series_count))
-            series_item.setForeground(QColor("#666"))
+            series_item.setForeground(QColor("#5d827b"))
             self.studies_table.setItem(row, 3, series_item)
             
             # Column 4: Total Slices
             total_slices = study_data['total_slices']
             slices_item = QTableWidgetItem(str(total_slices))
-            slices_item.setForeground(QColor("#ff9500"))
+            slices_item.setForeground(QColor("#c6a86d"))
             self.studies_table.setItem(row, 4, slices_item)
             
             # Store ALL vol_ids for this study (for bulk selection)
@@ -533,19 +531,19 @@ class VolumesPanel(QFrame):
             # Series number
             series_num = vol_info.get('SeriesNumber', 'N/A')
             num_item = QTableWidgetItem(str(series_num))
-            num_item.setForeground(QColor("#d4af37"))
+            num_item.setForeground(QColor("#8fffc3"))
             self.series_table.setItem(row, 0, num_item)
 
             # Series description
             series_desc = vol_info.get('SeriesDescription', 'Series')
             desc_item = QTableWidgetItem(series_desc)
-            desc_item.setForeground(QColor("#00d084"))
+            desc_item.setForeground(QColor("#cfeee4"))
             self.series_table.setItem(row, 1, desc_item)
 
             # Modality
             modality = vol_info.get('Modality', 'Unknown')
             modality_item = QTableWidgetItem(modality)
-            modality_item.setForeground(QColor("#4a90e2"))
+            modality_item.setForeground(QColor("#7fa9e6"))
             self.series_table.setItem(row, 2, modality_item)
 
             # Size (Y × X)
@@ -557,19 +555,19 @@ class VolumesPanel(QFrame):
             elif isinstance(volume_shape, str) and 'x' in volume_shape.lower():
                 size_text = volume_shape
             size_item = QTableWidgetItem(size_text)
-            size_item.setForeground(QColor("#aaaaaa"))
+            size_item.setForeground(QColor("#8aa19d"))
             self.series_table.setItem(row, 3, size_item)
 
             # Slice count
             num_slices = vol_info.get('NumSlices', 0)
             count_item = QTableWidgetItem(str(num_slices))
-            count_item.setForeground(QColor("#ff9500"))
+            count_item.setForeground(QColor("#c6a86d"))
             self.series_table.setItem(row, 4, count_item)
 
             # Date added
             added_on = vol_info.get('AddedOn', '')
             date_item = QTableWidgetItem(added_on)
-            date_item.setForeground(QColor("#888888"))
+            date_item.setForeground(QColor("#6a8f88"))
             self.series_table.setItem(row, 5, date_item)
 
             # Store volume ID for follow-up actions
