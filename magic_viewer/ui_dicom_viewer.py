@@ -16,11 +16,14 @@ from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QScrollArea,
     QPushButton, QLabel, QSlider, QCheckBox, QSpinBox, QDoubleSpinBox,
     QFrame, QSplitter, QStatusBar, QTabWidget, QTreeWidget, QTreeWidgetItem,
-    QFileDialog, QMessageBox, QProgressBar, QComboBox
+    QFileDialog, QMessageBox, QProgressBar, QComboBox, QApplication
 )
 from PySide6.QtCore import Qt, Signal, QSize, QTimer
 from PySide6.QtGui import QFont, QColor, QPixmap, QImage
 import os
+import sys
+import subprocess
+from pathlib import Path
 import numpy as np
 
 from magic_viewer.spec_kit_integration import (
@@ -276,7 +279,12 @@ class DicomViewerUI(QWidget):
         toolbar_layout.addWidget(layout_grid)
         
         toolbar_layout.addSpacing(20)
-        
+
+        restart_btn = SpecKitButton("🔄 Restart")
+        restart_btn.setToolTip("Restart Magic Viewer")
+        restart_btn.clicked.connect(self.request_restart)
+        toolbar_layout.addWidget(restart_btn)
+
         reset_btn = SpecKitButton("↻ Reset View")
         fit_btn = SpecKitButton("⊡ Fit All")
         zoom_in_btn = SpecKitButton("🔍+ Zoom In")
@@ -494,6 +502,17 @@ class DicomViewerUI(QWidget):
         # RIGHT PANEL HIDDEN
         # main_layout.addWidget(right_panel, 0)
     
+    def request_restart(self):
+        """Restart the application by relaunching the main entry point."""
+        try:
+            app_path = Path(__file__).parent.parent / "main.py"
+            self.log_status("🔄 Restarting Magic Viewer...")
+            subprocess.Popen([sys.executable, str(app_path)], cwd=str(app_path.parent))
+            QTimer.singleShot(300, lambda: QApplication.instance().quit())
+        except Exception as e:
+            print(f"❌ Restart failed: {e}")
+            self.log_status(f"❌ Restart failed: {str(e)[:60]}")
+
     def show_sidebar_module(self, module_name):
         """Show only the selected sidebar module."""
         for name, widget in self.sidebar_modules.items():
