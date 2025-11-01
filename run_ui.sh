@@ -13,10 +13,15 @@ pkill -f "test_magic_viewer_app.py" 2>/dev/null
 sleep 0.5
 
 # Activate virtual environment
-source .venv/bin/activate
+if [ -d ".venv" ] && [ -x ".venv/bin/python" ]; then
+  VENV_PY="$(pwd)/.venv/bin/python"
+else
+  echo "⚠️  Virtual environment not found, using system python"
+  VENV_PY="python3"
+fi
 
 echo "🎨 Launching Magic Viewer UI..."
-python test_magic_viewer_app.py
+"$VENV_PY" test_magic_viewer_app.py
 
 # Cleanup on exit
 echo "Shutting down..."
