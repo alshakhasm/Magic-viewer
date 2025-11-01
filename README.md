@@ -23,7 +23,7 @@ Magic Viewer now includes a comprehensive Spec Kit-powered design system:
 - **Professional Dark Theme** - Reduces eye strain
 - **Consistent Styling** - Throughout the application
 
-For detailed design information, see `VISUAL_GUIDE.md`
+For detailed design information, see `docs/spec_kit/VISUAL_GUIDE.md`
 
 ## 📦 Installation
 
@@ -133,11 +133,11 @@ magic_viewer/
 
 | Document | Purpose |
 |----------|---------|
-| `SPEC_KIT_INTEGRATION.md` | Detailed integration guide |
-| `SPEC_KIT_SUMMARY.md` | Quick reference |
-| `VISUAL_GUIDE.md` | Design system visualization |
-| `COMPLETE_INTEGRATION_REPORT.md` | Full integration report |
-| `INTEGRATION_CHECKLIST.md` | Implementation checklist |
+| `docs/spec_kit/SPEC_KIT_INTEGRATION.md` | Detailed integration guide |
+| `docs/spec_kit/SPEC_KIT_SUMMARY.md` | Quick reference |
+| `docs/spec_kit/VISUAL_GUIDE.md` | Design system visualization |
+| `docs/project/COMPLETE_INTEGRATION_REPORT.md` | Full integration report |
+| `docs/project/INTEGRATION_CHECKLIST.md` | Implementation checklist |
 
 ## 📦 Dependencies
 

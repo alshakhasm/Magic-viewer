@@ -1,0 +1,10 @@
+# Bytecode/cache artifacts
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+.venv/
+
+# Editor settings
+.app_pid
+*.code-workspace
