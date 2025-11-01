@@ -445,21 +445,71 @@ class LibraryPage(QWidget):
     def load_selected_study_to_viewer(self, volume_id):
         """Load a selected study from library to the viewer workspace"""
         try:
-            if volume_id not in self.loaded_volumes:
+            record = self.loaded_volumes.get(volume_id)
+            if not record:
                 self.log_status(f"⚠️  Volume not found in library: {volume_id}")
                 return
-            
-            volume_info = self.loaded_volumes[volume_id]
-            series_desc = volume_info.get('SeriesDescription', 'Series')
-            
+
+            series_desc = record.get('SeriesDescription', 'Series')
             self.log_status(f"▶️  Loading to viewer: {series_desc}...")
-            
-            # Emit signal to switch to viewer and display this volume
-            self.series_loaded.emit(volume_info)
-            
+
+            volume_payload = self._load_volume_from_record(record)
+            if volume_payload is None:
+                self.log_status("❌ Failed to load series data from disk")
+                return
+
+            self.series_loaded.emit(volume_payload)
+
         except Exception as e:
             self.log_status(f"❌ Error loading study: {str(e)}")
             print(f"Error: {e}")
+
+    def _collect_dicom_files(self, root_path, series_uid):
+        """Collect DICOM files for a given series UID within a folder."""
+        if not root_path or not os.path.isdir(root_path):
+            return []
+        try:
+            series_list = SeriesDiscovery.scan_folder_for_series(root_path)
+            if not series_list:
+                return []
+            if series_uid:
+                for series in series_list:
+                    if series.get('series_uid') == series_uid:
+                        return series.get('dicom_files', [])
+            # Fallback: return files from first series
+            return series_list[0].get('dicom_files', [])
+        except Exception as e:
+            print(f"⚠️  Could not collect DICOM files: {e}")
+            return []
+
+    def _load_volume_from_record(self, record):
+        """Reconstruct volume payload from a persisted library record."""
+        dicom_files = record.get('dicom_files') or []
+        dicom_files = [f for f in dicom_files if os.path.exists(f)]
+        series_path = record.get('path', '')
+
+        try:
+            if dicom_files:
+                result = VolumeLoader.load_dicom_series_from_files(dicom_files)
+            elif series_path and os.path.isdir(series_path):
+                result = VolumeLoader.load_dicom_series(series_path)
+            else:
+                return None
+        except Exception as e:
+            print(f"⚠️  Failed to load DICOM data: {e}")
+            return None
+
+        if not result or result.get('volume') is None:
+            return None
+
+        return {
+            'series_uid': record.get('SeriesInstanceUID'),
+            'path': series_path,
+            'dicom_files': dicom_files,
+            'data': result['volume'],
+            'series_info': result['series_info'],
+            'type': 'volume_3d',
+        }
 
     def load_study_to_viewer(self, folder_path):
         """Load a study folder directly to the viewer workspace (without adding to library)"""
@@ -489,6 +539,7 @@ class LibraryPage(QWidget):
                     volume_info = {
                         'series_uid': series_info['series_uid'],
                         'path': folder_path,
+                        'dicom_files': series_info.get('dicom_files', []),
                         'data': volume_result['volume'],
                         'series_info': volume_result['series_info'],
                         'type': 'volume_3d',
@@ -923,9 +974,6 @@ class LibraryPage(QWidget):
                 self.log_status(f"⏭️  Volume already in library (skipping duplicate): {series_info.get('SeriesDescription', 'Unknown')}")
                 return
             
-            # Store volume info
-            self.loaded_volumes[volume_id] = volume_info
-            
             # Extract series information (complete metadata)
             series_info = volume_info.get('series_info', {})
             
@@ -951,14 +999,21 @@ class LibraryPage(QWidget):
                 volume_shape = (0, 0, 0)
             
             # Build volume display info dict
-            volume_display = {
+            # Capture file location info
+            series_root = volume_info.get('path', '')
+            dicom_files = volume_info.get('dicom_files', [])
+            if not dicom_files:
+                dicom_files = self._collect_dicom_files(series_root, series_uid)
+
+            added_timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            library_record = {
                 'PatientName': patient_name,
                 'PatientID': patient_id,
                 'Modality': modality,
                 'SeriesDescription': series_desc,
                 'SeriesNumber': series_num,
                 'NumSlices': num_slices,
-                'VolumeShape': volume_shape,
+                'VolumeShape': list(volume_shape),
                 'BirthDate': birth_date,
                 'StudyDate': study_date,
                 'StudyInstanceUID': series_info.get('StudyInstanceUID', 'Unknown'),
@@ -966,9 +1021,9 @@ class LibraryPage(QWidget):
                 'StudyDescription': series_info.get('StudyDescription', 'Unknown'),
                 'SeriesInstanceUID': series_uid,
                 'Spacing': volume_info.get('spacing', 'N/A'),
-                'path': volume_info.get('path', ''),
-                'Path': volume_info.get('path', ''),
-                'AddedOn': datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                'path': series_root,
+                'dicom_files': dicom_files,
+                'AddedOn': added_timestamp,
             }
             
             # Store complete metadata for display
@@ -987,8 +1042,11 @@ class LibraryPage(QWidget):
                 'Path': volume_info.get('path', 'N/A'),
             }
             
+            # Store volume info for persistence (metadata only)
+            self.loaded_volumes[volume_id] = library_record
+            
             # Add to volumes panel
-            self.volumes_panel.add_volume(volume_id, volume_display)
+            self.volumes_panel.add_volume(volume_id, library_record)
             
             # Display metadata in metadata panel
             self.display_volume_metadata(self.current_metadata)
@@ -1106,6 +1164,12 @@ class LibraryPage(QWidget):
                 for volume_id, volume_info in saved_volumes.items():
                     try:
                         # Ensure all required fields exist (for backward compatibility)
+                        volume_shape = volume_info.get('VolumeShape', [0, 0, 0])
+                        if isinstance(volume_shape, list):
+                            volume_shape_tuple = tuple(volume_shape)
+                        else:
+                            volume_shape_tuple = volume_shape
+
                         volume_display = {
                             'PatientName': volume_info.get('PatientName', 'Unknown'),
                             'PatientID': volume_info.get('PatientID', 'N/A'),
@@ -1113,7 +1177,7 @@ class LibraryPage(QWidget):
                             'SeriesDescription': volume_info.get('SeriesDescription', 'Series'),
                             'SeriesNumber': volume_info.get('SeriesNumber', 0),
                             'NumSlices': volume_info.get('NumSlices', volume_info.get('slices', 0)),
-                            'VolumeShape': volume_info.get('VolumeShape', (0, 0, 0)),
+                            'VolumeShape': volume_shape_tuple,
                             'path': volume_info.get('path', ''),
                             'SeriesInstanceUID': volume_info.get('SeriesInstanceUID', 'N/A'),
                             'BirthDate': volume_info.get('BirthDate', ''),
@@ -1121,6 +1185,8 @@ class LibraryPage(QWidget):
                             'StudyInstanceUID': volume_info.get('StudyInstanceUID', 'Unknown'),
                             'StudyID': volume_info.get('StudyID', 'Unknown'),
                             'StudyDescription': volume_info.get('StudyDescription', 'Unknown'),
+                            'dicom_files': volume_info.get('dicom_files', []),
+                            'AddedOn': volume_info.get('AddedOn', ''),
                         }
                         self.volumes_panel.add_volume(volume_id, volume_display)
                     except Exception as e:
@@ -1139,13 +1205,17 @@ class LibraryPage(QWidget):
         except Exception as e:
             self.log_status(f"⚠️  Error saving library: {str(e)}")
 
-    def on_study_load_to_viewer(self, volume_info):
+    def on_study_load_to_viewer(self, record):
         """Handle direct load to viewer from volumes panel"""
         try:
-            self.log_status(f"📂 Loading study to viewer workspace: {volume_info.get('SeriesDescription', 'Series')}")
-            # Emit the file_loaded signal which will trigger the app to switch to viewer
-            # and load the volume
-            self.series_loaded.emit(volume_info)
+            volume_payload = self._load_volume_from_record(record)
+            if volume_payload is None:
+                self.log_status("❌ Unable to load series data from disk")
+                return
+
+            desc = record.get('SeriesDescription', 'Series')
+            self.log_status(f"📂 Loading study to viewer workspace: {desc}")
+            self.series_loaded.emit(volume_payload)
         except Exception as e:
             self.log_status(f"❌ Error loading study to viewer: {str(e)}")
 
