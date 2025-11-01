@@ -103,26 +103,6 @@ class DicomViewerUI(QWidget):
         left_layout.addWidget(self.module_stack, 1)
         
         # File Operations Card
-        file_card = SpecKitCard("📂 File Operations")
-        file_layout = QVBoxLayout()
-        
-        load_btn = SpecKitButton("📁 Load DICOM Series")
-        load_btn.clicked.connect(self.on_load_dicom)
-        file_layout.addWidget(load_btn)
-        
-        recent_btn = SpecKitButton("⏱️ Recent Files")
-        file_layout.addWidget(recent_btn)
-        
-        close_btn = SpecKitButton("❌ Close Study")
-        file_layout.addWidget(close_btn)
-        
-        file_card.add_widget(QWidget())
-        for widget in [load_btn, recent_btn, close_btn]:
-            file_layout.addWidget(widget)
-        file_card.layout.addLayout(file_layout)
-        self.sidebar_modules["File Operations"] = file_card
-        self.module_stack_layout.addWidget(file_card)
-        
         # Patient Info Card
         info_card = SpecKitCard("👤 Patient Information")
         info_layout = QVBoxLayout()
