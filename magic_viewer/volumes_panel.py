@@ -42,13 +42,13 @@ class VolumesPanel(QFrame):
         """)
         
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(12, 12, 12, 12)
-        layout.setSpacing(10)
+        layout.setContentsMargins(6, 6, 6, 6)
+        layout.setSpacing(6)
         
         # Header
         header = QLabel("📚 DICOM Database")
-        header.setFont(QFont("Menlo", 13, QFont.Bold))
-        header.setStyleSheet("color: #8fffc3; padding-left: 4px;")
+        header.setFont(QFont("Menlo", 11, QFont.Bold))
+        header.setStyleSheet("color: #8fffc3; padding: 2px 0;")
         layout.addWidget(header)
         
         # Create horizontal splitter for 2 columns
@@ -184,8 +184,8 @@ class VolumesPanel(QFrame):
             QFrame {
                 background-color: #181818;
                 border: 1px solid #0f3830;
-                border-radius: 6px;
-                margin: 4px;
+                border-radius: 5px;
+                margin: 2px;
                 padding: 0px;
             }
         """)
@@ -200,7 +200,7 @@ class VolumesPanel(QFrame):
             QLabel {
                 color: #8fffc3;
                 background-color: #0f2220;
-                padding: 10px;
+                padding: 6px 8px;
                 border-bottom: 1px solid #0f3830;
             }
         """)
