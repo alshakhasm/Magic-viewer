@@ -4,6 +4,7 @@ Mimics how 3D Slicer automatically discovers and groups DICOM series
 """
 
 import os
+import hashlib
 import pydicom
 from pathlib import Path
 from collections import defaultdict
@@ -152,11 +153,21 @@ class SeriesDiscovery:
     def _is_dicom(filepath):
         """Check if file is valid DICOM"""
         try:
+            # Prefer an actual DICOM read – this succeeds even without Part 10 headers.
+            pydicom.dcmread(filepath, stop_before_pixels=True, force=True)
+            return True
+        except (IsADirectoryError, FileNotFoundError, PermissionError):
+            return False
+        except Exception:
+            # Fallback to magic-byte detection if the read fails.
+            pass
+
+        try:
             with open(filepath, 'rb') as f:
                 f.seek(128)
                 magic = f.read(4)
                 return magic == b'DICM'
-        except:
+        except Exception:
             return False
     
     @staticmethod
@@ -175,9 +186,20 @@ class SeriesDiscovery:
                 dcm = pydicom.dcmread(filepath, stop_before_pixels=True)
                 
                 series_uid = getattr(dcm, 'SeriesInstanceUID', None)
+                fallback_uid = False
+                
                 if not series_uid:
-                    print(f"⚠️  No SeriesInstanceUID in {os.path.basename(filepath)}")
-                    continue
+                    # Use StudyInstanceUID or folder-based fallback so we don't drop valid series
+                    study_uid = getattr(dcm, 'StudyInstanceUID', None)
+                    if study_uid:
+                        series_uid = f"{study_uid}_fallback"
+                    else:
+                        # Build deterministic UID from folder path
+                        folder_uid = Path(filepath).parent.as_posix()
+                        hashed_folder = hashlib.sha1(folder_uid.encode('utf-8')).hexdigest()
+                        series_uid = f"fallback_{hashed_folder}"
+                    fallback_uid = True
+                    print(f"⚠️  No SeriesInstanceUID in {os.path.basename(filepath)} - using fallback UID")
                 
                 # Extract key metadata
                 file_info = {
@@ -190,6 +212,7 @@ class SeriesDiscovery:
                     'Modality': getattr(dcm, 'Modality', 'Unknown'),
                     'InstanceNumber': int(getattr(dcm, 'InstanceNumber', 0) or 0),
                     'ImagePositionPatient': getattr(dcm, 'ImagePositionPatient', None),
+                    'FallbackSeriesUID': fallback_uid,
                 }
                 
                 series_dict[series_uid].append(file_info)

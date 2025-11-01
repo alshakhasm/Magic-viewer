@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
-"""
-Quick test script to verify Magic Viewer UI with Spec Kit integration
+"""Compatibility launcher for Magic Viewer UI.
+
+Historically this script spawned the old standalone UI. We now point it at the
+integrated `MagicViewerApp` so existing docs and tooling keep working while only
+the current UI runs.
 """
 
 import sys
@@ -11,25 +14,22 @@ project_root = Path(__file__).parent
 sys.path.insert(0, str(project_root))
 
 from PySide6.QtWidgets import QApplication
-from magic_viewer.ui_modern import MagicViewerUI
+from magic_viewer.ui_main_app import MagicViewerApp
 
 
 def main():
-    """Launch Magic Viewer UI test"""
+    """Launch Magic Viewer using the modern integrated app."""
     app = QApplication(sys.argv)
     
-    print("🎨 Launching Magic Viewer with Modern UI...")
-    print("📦 Modern Professional Dark Theme")
-    print("🎯 Features: Professional sidebar, file operations, view presets, tools")
+    print("🎨 Launching Magic Viewer (integrated app)...")
+    print("📚 Library Browser + Viewer")
     print()
     
-    viewer = MagicViewerUI()
-    viewer.show()
+    window = MagicViewerApp()
+    window.show()
     
-    print("✅ UI Loaded Successfully!")
-    print("📍 Sidebar: File operations, view presets, tools, filters, session management")
-    print("🖼️  Viewer: 3D volume visualization area with menu bar")
-    print("🚀 App is now running - interact with the window or close it to exit")
+    print("✅ Magic Viewer loaded successfully!")
+    print("🚀 App is now running - interact with the window or close it to exit.")
     
     sys.exit(app.exec())
 

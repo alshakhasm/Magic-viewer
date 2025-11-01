@@ -577,27 +577,27 @@ class MagicViewerApp(QMainWindow):
             self.viewer_page.log_status(f"Loaded: {file_info['path']}")
 
     def dragEnterEvent(self, event):
-        """Handle drag enter - pass to viewer"""
+        """Handle drag enter - accept file drops"""
         if event.mimeData().hasUrls():
             event.acceptProposedAction()
-            self.tabs.setCurrentIndex(1)  # Switch to viewer
         else:
             event.ignore()
 
     def dragMoveEvent(self, event):
-        """Handle drag move - pass to viewer"""
+        """Handle drag move"""
         if event.mimeData().hasUrls():
             event.acceptProposedAction()
         else:
             event.ignore()
 
     def dropEvent(self, event):
-        """Handle drop - pass to viewer"""
+        """Handle drop - route to library page"""
         if event.mimeData().hasUrls():
             event.acceptProposedAction()
-            self.tabs.setCurrentIndex(1)  # Switch to viewer
-            # Let viewer handle the drop
-            self.viewer_page.dropEvent(event)
+            # Switch to library tab and process drop there
+            self.tabs.setCurrentIndex(0)
+            # Forward to library page
+            self.library_page.dropEvent(event)
         else:
             event.ignore()
 

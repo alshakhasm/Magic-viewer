@@ -65,8 +65,12 @@ class VolumeLoader:
         
         # Get series info from first slice
         first_dcm = slices[0]['dcm']
+        
         series_info = {
             'SeriesInstanceUID': series_uid,
+            'StudyInstanceUID': getattr(first_dcm, 'StudyInstanceUID', 'Unknown'),
+            'StudyID': getattr(first_dcm, 'StudyID', 'Unknown'),
+            'StudyDescription': getattr(first_dcm, 'StudyDescription', 'Unknown'),
             'PatientName': getattr(first_dcm, 'PatientName', 'Unknown'),
             'PatientID': getattr(first_dcm, 'PatientID', 'Unknown'),
             'PatientBirthDate': getattr(first_dcm, 'PatientBirthDate', 'Unknown'),
@@ -92,11 +96,22 @@ class VolumeLoader:
     def _is_dicom(filepath):
         """Check if file is DICOM"""
         try:
+            # Attempt a lightweight DICOM read first – handles files without
+            # the optional Part 10 header.
+            pydicom.dcmread(filepath, stop_before_pixels=True, force=True)
+            return True
+        except (IsADirectoryError, FileNotFoundError, PermissionError):
+            return False
+        except Exception:
+            # Fallback to legacy magic-byte probe below.
+            pass
+
+        try:
             with open(filepath, 'rb') as f:
                 f.seek(128)
                 if f.read(4) == b'DICM':
                     return True
-        except:
+        except Exception:
             pass
         return False
 
@@ -309,11 +324,16 @@ class VolumeLoader:
         
         series_info = {
             'SeriesInstanceUID': series_uid,
+            'StudyInstanceUID': getattr(first_dcm, 'StudyInstanceUID', 'Unknown'),
+            'StudyID': getattr(first_dcm, 'StudyID', 'Unknown'),
+            'StudyDescription': getattr(first_dcm, 'StudyDescription', 'Unknown'),
             'PatientName': str(getattr(first_dcm, 'PatientName', 'Unknown')),
             'PatientID': getattr(first_dcm, 'PatientID', 'Unknown'),
+            'PatientBirthDate': getattr(first_dcm, 'PatientBirthDate', 'Unknown'),
             'Modality': getattr(first_dcm, 'Modality', 'Unknown'),
             'SeriesDescription': getattr(first_dcm, 'SeriesDescription', 'Unknown'),
             'SeriesNumber': int(getattr(first_dcm, 'SeriesNumber', 0) or 0),
+            'StudyDate': getattr(first_dcm, 'StudyDate', 'Unknown'),
             'NumSlices': len(dicom_files_sorted),
         }
         

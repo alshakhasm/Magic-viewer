@@ -23,6 +23,7 @@ from PySide6.QtCore import Qt, Signal, QSize, QTimer
 from PySide6.QtGui import QIcon, QFont, QColor
 import os
 from pathlib import Path
+from datetime import datetime
 from magic_viewer.spec_kit_integration import SpecKitTheme
 from magic_viewer.library_browser import LibraryBrowser
 from magic_viewer.loader import FileLoader
@@ -808,16 +809,10 @@ class LibraryPage(QWidget):
                 return True
             if ext == '.gz' and file_path.lower().endswith('.nii.gz'):
                 return True
-            
-            # Check by magic bytes (DICOM magic: 'DICM' at offset 128)
-            try:
-                with open(file_path, 'rb') as f:
-                    f.seek(128)
-                    magic = f.read(4)
-                    if magic == b'DICM':
-                        return True
-            except:
-                pass
+
+            # Defer to shared DICOM detection (handles files without Part 10 headers).
+            if VolumeLoader._is_dicom(file_path):
+                return True
             
             # Also accept files without extension if they're readable volumes
             # Try loading with FileLoader to detect format
@@ -966,8 +961,14 @@ class LibraryPage(QWidget):
                 'VolumeShape': volume_shape,
                 'BirthDate': birth_date,
                 'StudyDate': study_date,
+                'StudyInstanceUID': series_info.get('StudyInstanceUID', 'Unknown'),
+                'StudyID': series_info.get('StudyID', 'Unknown'),
+                'StudyDescription': series_info.get('StudyDescription', 'Unknown'),
                 'SeriesInstanceUID': series_uid,
-                'path': volume_info.get('path', '')
+                'Spacing': volume_info.get('spacing', 'N/A'),
+                'path': volume_info.get('path', ''),
+                'Path': volume_info.get('path', ''),
+                'AddedOn': datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             }
             
             # Store complete metadata for display
@@ -1117,6 +1118,9 @@ class LibraryPage(QWidget):
                             'SeriesInstanceUID': volume_info.get('SeriesInstanceUID', 'N/A'),
                             'BirthDate': volume_info.get('BirthDate', ''),
                             'StudyDate': volume_info.get('StudyDate', ''),
+                            'StudyInstanceUID': volume_info.get('StudyInstanceUID', 'Unknown'),
+                            'StudyID': volume_info.get('StudyID', 'Unknown'),
+                            'StudyDescription': volume_info.get('StudyDescription', 'Unknown'),
                         }
                         self.volumes_panel.add_volume(volume_id, volume_display)
                     except Exception as e:

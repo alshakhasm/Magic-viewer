@@ -5,7 +5,8 @@ Volume Management Panel - Display and manage loaded 3D volumes
 
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QFrame, QLabel, QTableWidget, 
-    QTableWidgetItem, QPushButton, QTabWidget, QHeaderView, QAbstractItemView, QFileDialog, QSplitter
+    QTableWidgetItem, QPushButton, QTabWidget, QHeaderView, QAbstractItemView, QFileDialog, QSplitter,
+    QTreeWidget, QTreeWidgetItem
 )
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QFont, QColor
@@ -31,7 +32,7 @@ class VolumesPanel(QFrame):
         self.init_ui()
     
     def init_ui(self):
-        """Initialize volumes panel UI - 3D Slicer style with 3 columns (Patients | Studies | Series)"""
+        """Initialize volumes panel UI - 2 columns (Patients | Studies) focused on study metadata"""
         self.setStyleSheet("""
             QFrame {
                 background-color: #1a1a1a;
@@ -50,29 +51,31 @@ class VolumesPanel(QFrame):
         header.setStyleSheet("color: #d4af37;")
         layout.addWidget(header)
         
-        # Create horizontal splitter for 3 columns
+        # Create horizontal splitter for 2 columns
         columns_splitter = QSplitter(Qt.Horizontal)
         columns_splitter.setStyleSheet("QSplitter::handle { background-color: #2d2d2d; }")
         
-        # Create 3 columns
+        # Create 2 columns
         self.patients_table = self._create_patients_tab()
         self.studies_table = self._create_studies_tab()
         self.series_table = self._create_series_tab()
         
         # Connect patient selection to update studies column
         self.patients_table.itemSelectionChanged.connect(self.on_patient_selected)
-        # Connect study selection to update series column
+        
+        # Connect study selection to load all series in that study
         self.studies_table.itemSelectionChanged.connect(self.on_study_selected)
+        self.series_table.itemSelectionChanged.connect(self.on_series_selected)
         
         # Create column frames with headers
         patients_frame = self._create_column_frame("👤 Patient", self.patients_table)
-        series_frame = self._create_column_frame("📋 Studies", self.studies_table)
-        details_frame = self._create_column_frame("🎬 Series", self.series_table)
+        studies_frame = self._create_column_frame("📋 Studies", self.studies_table)
+        series_frame = self._create_column_frame("🧬 Series", self.series_table)
         
         # Add columns to splitter
         columns_splitter.addWidget(patients_frame)
+        columns_splitter.addWidget(studies_frame)
         columns_splitter.addWidget(series_frame)
-        columns_splitter.addWidget(details_frame)
         
         # Set equal widths
         columns_splitter.setStretchFactor(0, 1)
@@ -148,6 +151,28 @@ class VolumesPanel(QFrame):
         """)
         load_study_btn.clicked.connect(self.load_study_clicked)
         control_layout.addWidget(load_study_btn)
+        
+        # Quick Load by Study ID button
+        quick_load_btn = QPushButton("🔍  Quick Load by Study ID")
+        quick_load_btn.setMinimumHeight(28)
+        quick_load_btn.setStyleSheet("""
+            QPushButton {
+                background-color: #4a90e2;
+                color: #ffffff;
+                border: none;
+                border-radius: 4px;
+                font-weight: bold;
+                padding: 4px 12px;
+            }
+            QPushButton:hover {
+                background-color: #5aa3ff;
+            }
+            QPushButton:pressed {
+                background-color: #3a7acc;
+            }
+        """)
+        quick_load_btn.clicked.connect(self.quick_load_study)
+        control_layout.addWidget(quick_load_btn)
         
         control_layout.addStretch()
         layout.addLayout(control_layout)
@@ -236,18 +261,26 @@ class VolumesPanel(QFrame):
         table.setStyleSheet(self._create_table_style())
         table.setMinimumHeight(250)
         table.setRowHeight(0, 35)
+        table.setWordWrap(True)
+        table.verticalHeader().setDefaultSectionSize(60)
         return table
     
     def _create_studies_tab(self):
-        """Create studies table"""
+        """Create studies table - shows detailed study metadata"""
         table = QTableWidget()
         table.setColumnCount(5)
-        table.setHorizontalHeaderLabels(["Study Date", "Study ID", "Study Description", "Series", "Date Added"])
-        table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeToContents)
-        table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeToContents)
-        table.horizontalHeader().setSectionResizeMode(2, QHeaderView.Stretch)
-        table.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeToContents)
-        table.horizontalHeader().setSectionResizeMode(4, QHeaderView.ResizeToContents)
+        table.setHorizontalHeaderLabels([
+            "Study Description",
+            "Date",
+            "Study ID",
+            "Series Count",
+            "Total Slices"
+        ])
+        table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)  # Description
+        table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeToContents)  # Date
+        table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeToContents)  # Study ID
+        table.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeToContents)  # Series Count
+        table.horizontalHeader().setSectionResizeMode(4, QHeaderView.ResizeToContents)  # Total Slices
         table.setSelectionBehavior(QAbstractItemView.SelectRows)
         table.setSelectionMode(QAbstractItemView.SingleSelection)
         table.setStyleSheet(self._create_table_style())
@@ -256,7 +289,7 @@ class VolumesPanel(QFrame):
         return table
     
     def _create_series_tab(self):
-        """Create series details table"""
+        """Create series/details table - shows series list"""
         table = QTableWidget()
         table.setColumnCount(6)
         table.setHorizontalHeaderLabels(["Series #", "Series Description", "Modality", "Size", "Count", "Date Added"])
@@ -279,27 +312,29 @@ class VolumesPanel(QFrame):
         self.refresh_tables()
     
     def refresh_tables(self):
-        """Refresh all three tables with hierarchical display"""
+        """Refresh both tables with hierarchical display"""
+        # Block signals during rebuild to avoid spurious selection events
+        self.patients_table.blockSignals(True)
+        
         # Clear existing rows
         self.patients_table.setRowCount(0)
         self.studies_table.setRowCount(0)
         self.series_table.setRowCount(0)
         
         if not self.volumes:
+            self.patients_table.blockSignals(False)
             return
         
         # Populate Patients column (always all patients)
         self._populate_patients_table()
         
+        # Re-enable signals and select first patient
+        self.patients_table.blockSignals(False)
+        
         # Auto-select first patient if any exist
+        # Note: selectRow() emits itemSelectionChanged signal, which calls on_patient_selected()
         if self.patients_table.rowCount() > 0:
             self.patients_table.selectRow(0)
-            self.on_patient_selected()
-            
-            # Auto-select first study if any exist
-            if self.studies_table.rowCount() > 0:
-                self.studies_table.selectRow(0)
-                self.on_study_selected()
     
     def _populate_patients_table(self):
         """Populate patients table with all unique patients"""
@@ -324,16 +359,17 @@ class VolumesPanel(QFrame):
             row += 1
     
     def on_patient_selected(self):
-        """Handle patient selection - populate studies column"""
+        """Handle patient selection and display their studies"""
+        # Clear studies table before populating
         self.studies_table.setRowCount(0)
         self.series_table.setRowCount(0)
         
         # Get selected patient
-        selected_rows = self.patients_table.selectedIndexes()
-        if not selected_rows:
+        selected = self.patients_table.selectedIndexes()
+        if not selected:
             return
         
-        row = selected_rows[0].row()
+        row = selected[0].row()
         patient_item = self.patients_table.item(row, 0)
         if not patient_item:
             return
@@ -350,127 +386,93 @@ class VolumesPanel(QFrame):
         if not patient_volumes:
             return
         
-        # Populate studies for this patient
+        # Group volumes by StudyInstanceUID
+        studies_map = {}
+        
+        for vol_id, vol_info in patient_volumes:
+            study_uid = vol_info.get('StudyInstanceUID', 'unknown')
+            
+            if study_uid not in studies_map:
+                studies_map[study_uid] = {
+                    'vol_ids': [],
+                    'study_desc': vol_info.get('StudyDescription', 'Unknown'),
+                    'study_date': vol_info.get('StudyDate', ''),
+                    'study_id': vol_info.get('StudyID', 'Unknown'),
+                    'patient_name': vol_info.get('PatientName', 'Unknown'),
+                    'series_count': 0,
+                    'total_slices': 0,
+                    'modalities': set(),
+                }
+            
+            studies_map[study_uid]['vol_ids'].append(vol_id)
+            studies_map[study_uid]['series_count'] += 1
+            studies_map[study_uid]['total_slices'] += vol_info.get('NumSlices', 0)
+            modality = vol_info.get('Modality', 'Unknown')
+            if modality != 'Unknown':
+                studies_map[study_uid]['modalities'].add(modality)
+        
+        # Sort by study date descending
+        sorted_studies = sorted(studies_map.items(),
+                              key=lambda x: x[1]['study_date'],
+                              reverse=True)
+        
+        # Populate table - ONE ROW PER STUDY
         row = 0
-        for vol_id, vol_info in sorted(patient_volumes, key=lambda x: x[1].get('StudyDate', '')):
+        for study_uid, study_data in sorted_studies:
             self.studies_table.insertRow(row)
             
-            # Study Date (Column 0)
-            study_date = vol_info.get('StudyDate', '')
-            date_item = QTableWidgetItem(study_date)
-            date_item.setForeground(QColor("#00d084"))
-            self.studies_table.setItem(row, 0, date_item)
-            
-            # Study ID (Column 1) - using SeriesInstanceUID
-            series_uid = vol_info.get('SeriesInstanceUID', '')
-            if series_uid:
-                study_id = series_uid[-5:]  # Last 5 chars for brevity
-            else:
-                study_id = vol_id[:5]
-            id_item = QTableWidgetItem(study_id)
-            id_item.setForeground(QColor("#d4af37"))
-            self.studies_table.setItem(row, 1, id_item)
-            
-            # Study Description (Column 2)
-            series_desc = vol_info.get('SeriesDescription', 'Series')
-            desc_item = QTableWidgetItem(series_desc)
+            # Column 0: Study Description
+            study_desc = study_data['study_desc']
+            desc_item = QTableWidgetItem(study_desc)
             desc_item.setForeground(QColor("#00d084"))
-            self.studies_table.setItem(row, 2, desc_item)
+            self.studies_table.setItem(row, 0, desc_item)
             
-            # Series count (Column 3) - just show modality for now
-            modality = vol_info.get('Modality', 'Unknown')
-            series_item = QTableWidgetItem(f"{modality} ({vol_info.get('NumSlices', 0)})")
-            series_item.setForeground(QColor("#888"))
+            # Column 1: Study Date
+            study_date = study_data['study_date']
+            date_item = QTableWidgetItem(study_date)
+            date_item.setForeground(QColor("#d4af37"))
+            self.studies_table.setItem(row, 1, date_item)
+            
+            # Column 2: Study ID (extract just the study number from the UID)
+            study_id = study_data['study_id']
+            if study_id == 'Unknown' or not study_id:
+                # Extract last segment from StudyInstanceUID as a readable study number
+                study_id = study_uid.split('.')[-1] if study_uid and study_uid != 'unknown' else 'Unknown'
+            id_item = QTableWidgetItem(study_id)
+            id_item.setForeground(QColor("#888"))
+            self.studies_table.setItem(row, 2, id_item)
+            
+            # Column 3: Series Count
+            series_count = study_data['series_count']
+            series_item = QTableWidgetItem(str(series_count))
+            series_item.setForeground(QColor("#666"))
             self.studies_table.setItem(row, 3, series_item)
             
-            # Date Added (Column 4) - could be last modified or creation date
-            date_added = vol_info.get('DateAdded', '')
-            if not date_added:
-                from datetime import datetime
-                date_added = datetime.now().strftime('%Y-...%S.%f')[:12]
-            added_item = QTableWidgetItem(date_added)
-            added_item.setForeground(QColor("#666"))
-            self.studies_table.setItem(row, 4, added_item)
+            # Column 4: Total Slices
+            total_slices = study_data['total_slices']
+            slices_item = QTableWidgetItem(str(total_slices))
+            slices_item.setForeground(QColor("#ff9500"))
+            self.studies_table.setItem(row, 4, slices_item)
             
-            # Store vol_id for later reference in UserRole
-            self.studies_table.item(row, 0).setData(Qt.UserRole, vol_id)
+            # Store ALL vol_ids for this study (for bulk selection)
+            self.studies_table.item(row, 0).setData(Qt.UserRole, study_data['vol_ids'])
+            
+            # Store study metadata for reference
+            self.studies_table.item(row, 0).setData(Qt.UserRole + 1, {
+                'study_uid': study_uid,
+                'modalities': ','.join(sorted(study_data['modalities'])) if study_data['modalities'] else 'Unknown',
+                'total_slices': total_slices,
+                'series_count': series_count,
+            })
             
             row += 1
-    
-    def on_study_selected(self):
-        """Handle study selection - show all series in this study"""
-        self.series_table.setRowCount(0)
-        
-        # Get selected study (volume)
-        selected_rows = self.studies_table.selectedIndexes()
-        if not selected_rows:
-            return
-        
-        row = selected_rows[0].row()
-        study_item = self.studies_table.item(row, 0)
-        if not study_item:
-            return
-        
-        vol_id = study_item.data(Qt.UserRole)
-        if vol_id not in self.volumes:
-            return
-        
-        vol_info = self.volumes[vol_id]
-        self.selected_volume_id = vol_id
-        
-        # Display series information in table format
-        # For now, we have one series per study, so display the volume as a series
-        self.series_table.insertRow(0)
-        
-        # Series # (Column 0) - using SeriesNumber
-        series_num = vol_info.get('SeriesNumber', 0)
-        num_item = QTableWidgetItem(str(series_num))
-        num_item.setForeground(QColor("#d4af37"))
-        self.series_table.setItem(0, 0, num_item)
-        
-        # Series Description (Column 1)
-        series_desc = vol_info.get('SeriesDescription', 'Series')
-        desc_item = QTableWidgetItem(series_desc)
-        desc_item.setForeground(QColor("#00d084"))
-        self.series_table.setItem(0, 1, desc_item)
-        
-        # Modality (Column 2)
-        modality = vol_info.get('Modality', 'Unknown')
-        mod_item = QTableWidgetItem(modality)
-        mod_item.setForeground(QColor("#d4af37"))
-        self.series_table.setItem(0, 2, mod_item)
-        
-        # Size (Column 3) - image dimensions (Y×X format)
-        volume_shape = vol_info.get('VolumeShape', (0, 0, 0))
-        if len(volume_shape) >= 3:
-            size_str = f"{volume_shape[1]}×{volume_shape[2]}"
-        else:
-            size_str = "N/A"
-        size_item = QTableWidgetItem(size_str)
-        size_item.setForeground(QColor("#888"))
-        self.series_table.setItem(0, 3, size_item)
-        
-        # Count (Column 4) - number of slices
-        num_slices = vol_info.get('NumSlices', 0)
-        count_item = QTableWidgetItem(str(num_slices))
-        count_item.setForeground(QColor("#888"))
-        self.series_table.setItem(0, 4, count_item)
-        
-        # Date Added (Column 5)
-        date_added = vol_info.get('DateAdded', '')
-        if not date_added:
-            from datetime import datetime
-            date_added = datetime.now().strftime('%Y-...%S.%f')[:12]
-        added_item = QTableWidgetItem(date_added)
-        added_item.setForeground(QColor("#666"))
-        self.series_table.setItem(0, 5, added_item)
-        
-        # Store vol_id for reference
-        self.series_table.item(0, 0).setData(Qt.UserRole, vol_id)
+
+        if self.studies_table.rowCount() > 0:
+            self.studies_table.selectRow(0)
     
     def on_series_selected(self):
         """Handle series selection"""
-        pass  # Details are just displayed, not selectable
+        pass
     
     def on_volume_selected(self):
         """Handle volume selection"""
@@ -483,6 +485,96 @@ class VolumesPanel(QFrame):
                 vol_info = self.volumes[vol_id]
                 self.volume_selected.emit(vol_info)
     
+    def on_study_selected(self):
+        """Handle study selection - just track which study is selected"""
+        try:
+            selected_rows = self.studies_table.selectedIndexes()
+            if not selected_rows:
+                self.series_table.setRowCount(0)
+                return
+
+            row = selected_rows[0].row()
+            study_item = self.studies_table.item(row, 0)
+            if not study_item:
+                self.series_table.setRowCount(0)
+                return
+
+            study_meta = study_item.data(Qt.UserRole + 1) or {}
+            self.selected_study = study_meta.get('study_uid')
+            vol_ids = study_item.data(Qt.UserRole)
+
+            series_count = len(vol_ids) if isinstance(vol_ids, list) else 0
+            study_desc = study_item.text()
+            print(f"\n📚 Study Selected: {study_desc} ({series_count} series) - Click 'Load Study' to load all")
+
+            self._populate_series_table(vol_ids)
+        except Exception as e:
+            pass
+
+    def _populate_series_table(self, volume_ids):
+        """Populate series table with series from selected study"""
+        self.series_table.setRowCount(0)
+        if not volume_ids:
+            return
+
+        # Sort volume IDs by series number for consistent ordering
+        def _sort_key(vol_id):
+            vol_info = self.volumes.get(vol_id, {})
+            number = vol_info.get('SeriesNumber')
+            try:
+                return (0, int(number))
+            except (TypeError, ValueError):
+                return (1, str(number))
+
+        for row, vol_id in enumerate(sorted(volume_ids, key=_sort_key)):
+            vol_info = self.volumes.get(vol_id, {})
+            self.series_table.insertRow(row)
+
+            # Series number
+            series_num = vol_info.get('SeriesNumber', 'N/A')
+            num_item = QTableWidgetItem(str(series_num))
+            num_item.setForeground(QColor("#d4af37"))
+            self.series_table.setItem(row, 0, num_item)
+
+            # Series description
+            series_desc = vol_info.get('SeriesDescription', 'Series')
+            desc_item = QTableWidgetItem(series_desc)
+            desc_item.setForeground(QColor("#00d084"))
+            self.series_table.setItem(row, 1, desc_item)
+
+            # Modality
+            modality = vol_info.get('Modality', 'Unknown')
+            modality_item = QTableWidgetItem(modality)
+            modality_item.setForeground(QColor("#4a90e2"))
+            self.series_table.setItem(row, 2, modality_item)
+
+            # Size (Y × X)
+            size_text = "—"
+            volume_shape = vol_info.get('VolumeShape')
+            if isinstance(volume_shape, (list, tuple)) and len(volume_shape) >= 3:
+                _, y_dim, x_dim = volume_shape[:3]
+                size_text = f"{y_dim}×{x_dim}"
+            elif isinstance(volume_shape, str) and 'x' in volume_shape.lower():
+                size_text = volume_shape
+            size_item = QTableWidgetItem(size_text)
+            size_item.setForeground(QColor("#aaaaaa"))
+            self.series_table.setItem(row, 3, size_item)
+
+            # Slice count
+            num_slices = vol_info.get('NumSlices', 0)
+            count_item = QTableWidgetItem(str(num_slices))
+            count_item.setForeground(QColor("#ff9500"))
+            self.series_table.setItem(row, 4, count_item)
+
+            # Date added
+            added_on = vol_info.get('AddedOn', '')
+            date_item = QTableWidgetItem(added_on)
+            date_item.setForeground(QColor("#888888"))
+            self.series_table.setItem(row, 5, date_item)
+
+            # Store volume ID for follow-up actions
+            self.series_table.item(row, 0).setData(Qt.UserRole, vol_id)
+    
     def delete_selected(self):
         """Delete selected row(s) from Studies column"""
         # Delete from studies table (selected series)
@@ -491,10 +583,12 @@ class VolumesPanel(QFrame):
             row = selected_rows[0].row()
             study_item = self.studies_table.item(row, 0)
             if study_item:
-                vol_id = study_item.data(Qt.UserRole)
-                if vol_id and vol_id in self.volumes:
-                    del self.volumes[vol_id]
-                    self.volume_removed.emit(vol_id)
+                vol_ids = study_item.data(Qt.UserRole)
+                if isinstance(vol_ids, list):
+                    for vol_id in vol_ids:
+                        if vol_id in self.volumes:
+                            del self.volumes[vol_id]
+                            self.volume_removed.emit(vol_id)
                     self.refresh_tables()
                     return
         
@@ -542,17 +636,33 @@ class VolumesPanel(QFrame):
         return len(patients)
 
     def load_study_clicked(self):
-        """Load the currently selected study from the volumes panel to viewer"""
+        """Load ALL series from the currently selected study"""
         try:
-            # Try studies table first (direct selection)
+            # Get selected study row
             selected_rows = self.studies_table.selectedIndexes()
             if selected_rows:
                 row = selected_rows[0].row()
                 study_item = self.studies_table.item(row, 0)
                 if study_item:
-                    vol_id = study_item.data(Qt.UserRole)
-                    if vol_id and vol_id in self.volumes:
-                        self.load_study_clicked_signal.emit(vol_id)
+                    # Get all vol_ids for this study
+                    vol_ids = study_item.data(Qt.UserRole)
+                    
+                    # Ensure vol_ids is a list
+                    if isinstance(vol_ids, str):
+                        vol_ids = [vol_ids]
+                    elif not isinstance(vol_ids, list):
+                        return
+                    
+                    if vol_ids:
+                        study_desc = study_item.text()
+                        print(f"\n📚 Loading all {len(vol_ids)} series from: {study_desc}")
+                        
+                        # Load all series in this study
+                        for vol_id in vol_ids:
+                            if vol_id in self.volumes:
+                                self.load_study_clicked_signal.emit(vol_id)
+                        
+                        print(f"✅ All {len(vol_ids)} series loaded")
                         return
             
             # Fallback: try patients table - load first series
@@ -571,3 +681,86 @@ class VolumesPanel(QFrame):
         except Exception:
             # Fail silently
             pass
+
+    def quick_load_study(self):
+        """Open dialog to search and load study by ID"""
+        from PySide6.QtWidgets import QDialog, QLineEdit, QMessageBox
+        
+        # Create a simple input dialog
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Quick Load Study")
+        dialog.setStyleSheet("""
+            QDialog {
+                background-color: #1a1a1a;
+            }
+            QLineEdit {
+                background-color: #242424;
+                color: #ffffff;
+                border: 2px solid #00d084;
+                border-radius: 4px;
+                padding: 8px;
+                font-size: 12px;
+                min-width: 300px;
+            }
+            QLabel {
+                color: #d4af37;
+            }
+            QPushButton {
+                background-color: #00d084;
+                color: #1a1a1a;
+                border: none;
+                border-radius: 4px;
+                font-weight: bold;
+                padding: 6px 12px;
+            }
+            QPushButton:hover {
+                background-color: #00ff9a;
+            }
+        """)
+        
+        layout = QVBoxLayout(dialog)
+        layout.addWidget(QLabel("Enter Study ID (or part of it):"))
+        
+        input_field = QLineEdit()
+        input_field.setPlaceholderText("e.g., 10160120")
+        layout.addWidget(input_field)
+        
+        # Buttons
+        btn_layout = QHBoxLayout()
+        
+        load_btn = QPushButton("Load All Series")
+        def on_load():
+            study_id = input_field.text().strip()
+            if not study_id:
+                QMessageBox.warning(dialog, "Empty Input", "Please enter a Study ID")
+                return
+            
+            # Find all series with matching Study ID
+            matching_vols = []
+            for vol_id, vol_info in self.volumes.items():
+                vol_study_id = str(vol_info.get('StudyID', ''))
+                if study_id.lower() in vol_study_id.lower():
+                    matching_vols.append(vol_id)
+            
+            if not matching_vols:
+                QMessageBox.information(dialog, "No Results", f"No studies found with ID containing '{study_id}'")
+                return
+            
+            # Load all matching series
+            print(f"📚 Loading {len(matching_vols)} series from study ID: {study_id}")
+            for vol_id in matching_vols:
+                self.load_study_clicked_signal.emit(vol_id)
+            
+            dialog.accept()
+            QMessageBox.information(dialog, "Success", f"Loaded {len(matching_vols)} series from study ID: {study_id}")
+        
+        load_btn.clicked.connect(on_load)
+        btn_layout.addWidget(load_btn)
+        
+        cancel_btn = QPushButton("Cancel")
+        cancel_btn.clicked.connect(dialog.reject)
+        btn_layout.addWidget(cancel_btn)
+        
+        layout.addLayout(btn_layout)
+        
+        dialog.exec()
