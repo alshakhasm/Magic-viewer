@@ -46,10 +46,21 @@ class VolumesPanel(QFrame):
         layout.setSpacing(6)
         
         # Header
-        header = QLabel("📚 DICOM Database")
-        header.setFont(QFont("Menlo", 11, QFont.Bold))
-        header.setStyleSheet("color: #8fffc3; padding: 2px 0;")
-        layout.addWidget(header)
+        header_bar = QHBoxLayout()
+        header_bar.setContentsMargins(0, 0, 0, 0)
+        header_bar.setSpacing(6)
+        
+        header_icon = QLabel("📚")
+        header_icon.setFont(QFont("Menlo", 9))
+        header_icon.setStyleSheet("color: #8fffc3;")
+        header_title = QLabel("DICOM Database")
+        header_title.setFont(QFont("Menlo", 10, QFont.Bold))
+        header_title.setStyleSheet("color: #8fffc3;")
+        
+        header_bar.addWidget(header_icon)
+        header_bar.addWidget(header_title)
+        header_bar.addStretch()
+        layout.addLayout(header_bar)
         
         # Create horizontal splitter for 2 columns
         columns_splitter = QSplitter(Qt.Horizontal)
