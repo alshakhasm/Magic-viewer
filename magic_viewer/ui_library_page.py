@@ -1055,6 +1055,14 @@ class LibraryPage(QWidget):
             self.save_volumes()
             
             self.log_status(f"✅ Volume added: {patient_name} ({modality}, {num_slices} slices)")
+
+            # Auto-load the newly added volume into the viewer
+            if volume_info.get('data') is not None:
+                self.series_loaded.emit(volume_info)
+            else:
+                payload = self._load_volume_from_record(library_record)
+                if payload is not None:
+                    self.series_loaded.emit(payload)
             
         except Exception as e:
             self.log_status(f"⚠️  Volume add error: {str(e)[:80]}")
