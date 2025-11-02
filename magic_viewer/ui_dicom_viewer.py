@@ -503,14 +503,23 @@ class DicomViewerUI(QWidget):
         # main_layout.addWidget(right_panel, 0)
     
     def request_restart(self):
-        """Restart the application using the current Python interpreter."""
+        """Restart the application by re-launching via run script or main app."""
         try:
             app_root = Path(__file__).resolve().parent.parent
-            app_path = app_root / "test_magic_viewer_app.py"
-            if not app_path.exists():
-                raise FileNotFoundError(app_path)
-            self.log_status("🔄 Restarting Magic Viewer...")
-            subprocess.Popen([sys.executable, str(app_path)], cwd=str(app_root), start_new_session=True)
+            run_script = app_root / "run_ui.sh"
+            if run_script.exists():
+                cmd = ["/bin/bash", str(run_script)]
+            else:
+                app_path = app_root / "test_magic_viewer_app.py"
+                if not app_path.exists():
+                    raise FileNotFoundError(app_path)
+                cmd = [sys.executable, str(app_path)]
+
+            log_path = app_root / "restart.log"
+            self.log_status(f"🔄 Restarting Magic Viewer... (log: {log_path.name})")
+            with open(log_path, "w") as log_file:
+                subprocess.Popen(cmd, cwd=str(app_root), stdout=log_file, stderr=log_file, start_new_session=True)
+
             QTimer.singleShot(300, lambda: QApplication.instance().quit())
         except Exception as e:
             print(f"❌ Restart failed: {e}")
