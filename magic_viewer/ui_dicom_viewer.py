@@ -29,6 +29,7 @@ import numpy as np
 from magic_viewer.spec_kit_integration import (
     SpecKitTheme, SpecKitButton, SpecKitLabel, SpecKitCard
 )
+from magic_viewer.navigator_module import NavigatorModule
 
 
 class DicomViewerUI(QWidget):
@@ -105,64 +106,15 @@ class DicomViewerUI(QWidget):
         self.module_stack_layout.setSpacing(12)
         left_layout.addWidget(self.module_stack, 1)
         
-        # File Operations Card
-        # Patient Info Card
-        info_card = SpecKitCard("👤 Patient Information")
-        info_layout = QVBoxLayout()
-        info_layout.setSpacing(6)
-        
-        self.patient_name_label = SpecKitLabel("Name: Not loaded", "small")
-        self.patient_id_label = SpecKitLabel("ID: --", "small")
-        self.study_date_label = SpecKitLabel("Date: --", "small")
-        self.modality_label = SpecKitLabel("Modality: --", "small")
-        self.series_desc_label = SpecKitLabel("Series: --", "small")
-        
-        info_layout.addWidget(self.patient_name_label)
-        info_layout.addWidget(self.patient_id_label)
-        info_layout.addWidget(self.study_date_label)
-        info_layout.addWidget(self.modality_label)
-        info_layout.addWidget(self.series_desc_label)
-        
-        info_card.layout.addLayout(info_layout)
-        self.sidebar_modules["Patient Information"] = info_card
-        self.module_stack_layout.addWidget(info_card)
-        
-        # Slice Navigation Card
-        nav_card = SpecKitCard("🎚️ Slice Navigation")
-        nav_layout = QVBoxLayout()
-        nav_layout.setSpacing(8)
-        
-        # Plane selector
-        plane_layout = QHBoxLayout()
-        plane_layout.addWidget(QLabel("Plane:"))
-        self.plane_combo = QComboBox()
-        self.plane_combo.addItems(["Axial", "Sagittal", "Coronal", "3D"])
-        plane_layout.addWidget(self.plane_combo, 1)
-        nav_layout.addLayout(plane_layout)
-        
-        # Slice slider
-        nav_layout.addWidget(QLabel("Slice:"))
-        self.slice_slider = QSlider(Qt.Horizontal)
-        self.slice_slider.setMinimum(0)
-        self.slice_slider.setMaximum(100)
-        self.slice_slider.sliderMoved.connect(self.on_slice_changed)
-        nav_layout.addWidget(self.slice_slider)
-        
-        # Slice spinbox
-        slice_spin_layout = QHBoxLayout()
-        slice_spin_layout.addWidget(QLabel("Slice #:"))
-        self.slice_spinbox = QSpinBox()
-        self.slice_spinbox.setMinimum(0)
-        self.slice_spinbox.setMaximum(100)
-        self.slice_spinbox.valueChanged.connect(self.on_slice_spinbox_changed)
-        slice_spin_layout.addWidget(self.slice_spinbox, 1)
-        nav_layout.addLayout(slice_spin_layout)
-        
-        nav_card.layout.addLayout(nav_layout)
-        self.sidebar_modules["Slice Navigation"] = nav_card
-        self.module_stack_layout.addWidget(nav_card)
-        
-        # Window/Level Adjustment Card
+        # Navigator module (subject hierarchy)
+        self.navigator_module = NavigatorModule()
+        navigator_widget = self.navigator_module.widget()
+        self.sidebar_modules["Navigator"] = navigator_widget
+        self.module_stack_layout.addWidget(navigator_widget)
+        self.navigator_module.series_activated.connect(self.on_navigator_series_selected)
+        self.navigator_module.load_from_library()
+
+        # Window/Level Adjustment module
         wl_card = SpecKitCard("🎨 Window/Level")
         wl_layout = QVBoxLayout()
         wl_layout.setSpacing(8)
@@ -198,35 +150,123 @@ class DicomViewerUI(QWidget):
         wl_card.layout.addLayout(wl_layout)
         self.sidebar_modules["Window / Level"] = wl_card
         self.module_stack_layout.addWidget(wl_card)
-        
+
+        # Tools module container
+        tools_module = QWidget()
+        tools_module_layout = QVBoxLayout(tools_module)
+        tools_module_layout.setContentsMargins(0, 0, 0, 0)
+        tools_module_layout.setSpacing(12)
+
+        # File operations card (inside tools module)
+        file_card = SpecKitCard("📂 File Operations")
+        file_layout = QVBoxLayout()
+        load_btn = SpecKitButton("📁 Load DICOM Series")
+        load_btn.clicked.connect(self.on_load_dicom)
+        file_layout.addWidget(load_btn)
+
+        recent_btn = SpecKitButton("⏱️ Recent Files")
+        file_layout.addWidget(recent_btn)
+
+        close_btn = SpecKitButton("❌ Close Study")
+        file_layout.addWidget(close_btn)
+
+        file_card.layout.addLayout(file_layout)
+        tools_module_layout.addWidget(file_card)
+
         # Tools Card
         tools_card = SpecKitCard("🔧 Tools")
         tools_layout = QVBoxLayout()
-        
+
         bookmark_btn = SpecKitButton("📍 Add Bookmark")
         bookmark_btn.clicked.connect(self.on_add_bookmark)
         tools_layout.addWidget(bookmark_btn)
-        
+
         measure_btn = SpecKitButton("📏 Measurement")
         tools_layout.addWidget(measure_btn)
-        
+
         snapshot_btn = SpecKitButton("📸 Snapshot")
         tools_layout.addWidget(snapshot_btn)
-        
-        export_btn = SpecKitButton("💾 Export")
-        tools_layout.addWidget(export_btn)
-        
+
         tools_card.layout.addLayout(tools_layout)
-        self.sidebar_modules["Tools"] = tools_card
-        self.module_stack_layout.addWidget(tools_card)
+        tools_module_layout.addWidget(tools_card)
+
+        # Export Card
+        export_card = SpecKitCard("💾 Export")
+        export_layout = QVBoxLayout()
+        export_layout.setSpacing(6)
+
+        export_screenshot_btn = SpecKitButton("📷 Export Screenshot")
+        export_layout.addWidget(export_screenshot_btn)
+
+        export_session_btn = SpecKitButton("🗃️ Export Session")
+        export_layout.addWidget(export_session_btn)
+
+        export_card.layout.addLayout(export_layout)
+        tools_module_layout.addWidget(export_card)
+
+        self.sidebar_modules["Tools"] = tools_module
+        self.module_stack_layout.addWidget(tools_module)
+
+        # Patient info pinned below modules
+        info_card = SpecKitCard("👤 Patient Information")
+        info_layout = QVBoxLayout()
+        info_layout.setSpacing(6)
+
+        self.patient_name_label = SpecKitLabel("Name: Not loaded", "small")
+        self.patient_id_label = SpecKitLabel("ID: --", "small")
+        self.study_date_label = SpecKitLabel("Date: --", "small")
+        self.modality_label = SpecKitLabel("Modality: --", "small")
+        self.series_desc_label = SpecKitLabel("Series: --", "small")
+
+        info_layout.addWidget(self.patient_name_label)
+        info_layout.addWidget(self.patient_id_label)
+        info_layout.addWidget(self.study_date_label)
+        info_layout.addWidget(self.modality_label)
+        info_layout.addWidget(self.series_desc_label)
+
+        info_card.layout.addLayout(info_layout)
+        left_layout.addWidget(info_card)
+
+        # Slice navigation pinned below modules
+        nav_card = SpecKitCard("🎚️ Slice Navigation")
+        nav_layout = QVBoxLayout()
+        nav_layout.setSpacing(8)
+
+        plane_layout = QHBoxLayout()
+        plane_layout.addWidget(QLabel("Plane:"))
+        self.plane_combo = QComboBox()
+        self.plane_combo.addItems(["Axial", "Sagittal", "Coronal", "3D"])
+        plane_layout.addWidget(self.plane_combo, 1)
+        nav_layout.addLayout(plane_layout)
+
+        nav_layout.addWidget(QLabel("Slice:"))
+        self.slice_slider = QSlider(Qt.Horizontal)
+        self.slice_slider.setMinimum(0)
+        self.slice_slider.setMaximum(100)
+        self.slice_slider.sliderMoved.connect(self.on_slice_changed)
+        nav_layout.addWidget(self.slice_slider)
+
+        slice_spin_layout = QHBoxLayout()
+        slice_spin_layout.addWidget(QLabel("Slice #:"))
+        self.slice_spinbox = QSpinBox()
+        self.slice_spinbox.setMinimum(0)
+        self.slice_spinbox.setMaximum(100)
+        self.slice_spinbox.valueChanged.connect(self.on_slice_spinbox_changed)
+        slice_spin_layout.addWidget(self.slice_spinbox, 1)
+        nav_layout.addLayout(slice_spin_layout)
+
+        nav_card.layout.addLayout(nav_layout)
+        left_layout.addWidget(nav_card)
 
         # Populate module selector and show first module
         for widget in self.sidebar_modules.values():
             widget.hide()
         if self.sidebar_modules:
-            self.module_selector.addItems(list(self.sidebar_modules.keys()))
+            module_names = list(self.sidebar_modules.keys())
+            self.module_selector.addItems(module_names)
             self.module_selector.currentTextChanged.connect(self.show_sidebar_module)
-            self.show_sidebar_module(self.module_selector.currentText())
+            self.module_selector.setCurrentText("Navigator")
+            self.show_sidebar_module("Navigator")
 
         left_layout.addStretch()
         
@@ -529,6 +569,11 @@ class DicomViewerUI(QWidget):
         """Show only the selected sidebar module."""
         for name, widget in self.sidebar_modules.items():
             widget.setVisible(name == module_name)
+
+    def on_navigator_series_selected(self, record):
+        """Handle selection from navigator sidebar."""
+        series_desc = record.get('SeriesDescription', 'Series')
+        self.log_status(f"🧭 Navigator selected: {series_desc}")
 
     def setup_keyboard_shortcuts(self):
         """Setup keyboard shortcuts for common operations"""
