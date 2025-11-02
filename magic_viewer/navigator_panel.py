@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QIcon
+from PySide6.QtCore import Qt, Signal, QSize
+from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (
     QWidget,
     QVBoxLayout,
@@ -11,7 +11,6 @@ from PySide6.QtWidgets import (
     QTreeWidget,
     QTreeWidgetItem,
     QToolBar,
-    QAction,
     QComboBox,
     QLineEdit,
 )
@@ -36,7 +35,7 @@ class NavigatorPanel(QWidget):
         layout.setSpacing(6)
 
         toolbar = QToolBar()
-        toolbar.setIconSize(Qt.QSize(16, 16))
+        toolbar.setIconSize(QSize(16, 16))
 
         self.view_selector = QComboBox()
         self.view_selector.addItems(["Subject Hierarchy", "All Nodes"])
