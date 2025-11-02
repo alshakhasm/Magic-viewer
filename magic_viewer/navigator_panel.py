@@ -59,6 +59,7 @@ class NavigatorPanel(QWidget):
         self.tree.setHeaderLabels(["Name", "Type"])
         self.tree.setExpandsOnDoubleClick(False)
         self.tree.itemDoubleClicked.connect(self._on_item_double_clicked)
+        self.tree.itemChanged.connect(self._on_item_changed)
         self.tree.setContextMenuPolicy(Qt.CustomContextMenu)
         layout.addWidget(self.tree, 1)
 
@@ -70,11 +71,15 @@ class NavigatorPanel(QWidget):
         self._node_map = {}
         self._records = record_lookup
 
+        self.tree.blockSignals(True)
+
         def add_items(parent_item, node: HierarchyNode):
             item = QTreeWidgetItem(parent_item)
             item.setText(0, node.name)
             item.setText(1, node.node_type.title())
             item.setData(0, Qt.UserRole, node.node_id)
+            item.setData(0, Qt.UserRole + 1, node.node_type)
+            item.setFlags(item.flags() | Qt.ItemIsUserCheckable | Qt.ItemIsSelectable | Qt.ItemIsEnabled)
             item.setCheckState(0, Qt.Checked if node.visible else Qt.Unchecked)
             self._node_map[node.node_id] = item
             for child in node.children:
@@ -83,6 +88,7 @@ class NavigatorPanel(QWidget):
         for child in root.children:
             add_items(self.tree.invisibleRootItem(), child)
 
+        self.tree.blockSignals(False)
         self.tree.expandToDepth(1)
 
     def _on_item_double_clicked(self, item: QTreeWidgetItem, column: int):
@@ -90,3 +96,18 @@ class NavigatorPanel(QWidget):
         record = self._records.get(node_id)
         if record:
             self.series_activated.emit(record)
+
+    def _on_item_changed(self, item: QTreeWidgetItem, column: int):
+        if column != 0:
+            return
+        node_id = item.data(0, Qt.UserRole)
+        if not node_id:
+            return
+        node_type = item.data(0, Qt.UserRole + 1)
+        visible = item.checkState(0) == Qt.Checked
+        self.visibility_changed.emit(node_id, visible)
+        record = self._records.get(node_id)
+        if record is not None:
+            record['visible'] = visible
+            if visible and node_type == 'series':
+                self.series_activated.emit(record)

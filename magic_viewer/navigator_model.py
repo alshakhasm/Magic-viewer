@@ -80,7 +80,8 @@ def build_subject_hierarchy(records: Dict[str, Dict]) -> HierarchyNode:
                 "NumSlices": str(record.get("NumSlices", 0)),
                 "AddedOn": record.get("AddedOn", ""),
                 "path": record.get("path", ""),
-            }
+            },
+            visible=False,
         )
         study_node.add_child(series_node)
 
