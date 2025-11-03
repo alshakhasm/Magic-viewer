@@ -11,7 +11,6 @@ from PySide6.QtWidgets import (
     QFrame,
     QLabel,
     QPushButton,
-    QTreeWidget,
     QTreeWidgetItem,
     QTextEdit,
     QLineEdit,
@@ -31,6 +30,7 @@ from magic_viewer.volume_loader import VolumeLoader
 from magic_viewer.volumes_panel import VolumesPanel
 from magic_viewer.library_persistence import LibraryPersistence
 from magic_viewer.series_discovery import SeriesDiscovery
+from magic_viewer.widgets import ClearableTreeWidget
 
 
 class LibraryPage(QWidget):
@@ -191,7 +191,7 @@ class LibraryPage(QWidget):
         tree_label.setStyleSheet("color: #d4af37;")
         layout.addWidget(tree_label)
 
-        self.file_tree = QTreeWidget()
+        self.file_tree = ClearableTreeWidget()
         self.file_tree.setHeaderLabels(["Name", "Type", "Size"])
         self.file_tree.setColumnCount(3)
         self.file_tree.setColumnWidth(0, 300)
@@ -229,7 +229,7 @@ class LibraryPage(QWidget):
         layout.addWidget(recent_label)
 
         # Recent files list
-        self.recent_list = QTreeWidget()
+        self.recent_list = ClearableTreeWidget()
         self.recent_list.setHeaderLabels(["File", "Modified"])
         self.recent_list.setColumnCount(2)
         self.recent_list.setMaximumHeight(150)
@@ -669,6 +669,12 @@ class LibraryPage(QWidget):
             self.file_tree.addTopLevelItem(folder_item)
             folder_item.setExpanded(True)
 
+        # Ensure no item is pre-selected after population
+        self.file_tree.blockSignals(True)
+        self.file_tree.clearSelection()
+        self.file_tree.blockSignals(False)
+        self._clear_file_selection_state()
+
     def populate_recent_files(self):
         """Populate recent files list"""
         self.recent_list.clear()
@@ -686,6 +692,10 @@ class LibraryPage(QWidget):
             item.setData(0, Qt.UserRole, file_info['path'])
             self.recent_list.addTopLevelItem(item)
 
+        self.recent_list.blockSignals(True)
+        self.recent_list.clearSelection()
+        self.recent_list.blockSignals(False)
+
     def on_file_selected(self):
         """Handle file selection from tree"""
         selected = self.file_tree.selectedItems()
@@ -694,6 +704,9 @@ class LibraryPage(QWidget):
             file_path = item.data(0, Qt.UserRole)
             if file_path:
                 self.select_file(file_path)
+        else:
+            # No selection - clear current file display
+            self._clear_file_selection_state()
 
     def on_recent_selected(self):
         """Handle file selection from recent list"""
@@ -703,6 +716,8 @@ class LibraryPage(QWidget):
             file_path = item.data(0, Qt.UserRole)
             if file_path:
                 self.select_file(file_path)
+        else:
+            self._clear_file_selection_state()
 
     def select_file(self, file_path):
         """Select and display file information"""
@@ -727,6 +742,14 @@ class LibraryPage(QWidget):
 
         self.metadata_text.setText(metadata_text.strip())
         self.log_status(f"✅ Selected: {os.path.basename(file_path)}")
+
+    def _clear_file_selection_state(self):
+        """Reset selection-dependent UI when no file is selected."""
+        if self.current_file:
+            self.log_status("ℹ️ Selection cleared.")
+        self.current_file = None
+        self.path_display.setText("--")
+        self.metadata_text.clear()
 
     def filter_files(self):
         """Filter files by search or type"""

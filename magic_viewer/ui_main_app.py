@@ -358,6 +358,7 @@ class MagicViewerApp(QMainWindow):
         # When a file is selected in library, show it in viewer
         self.library_page.series_loaded.connect(self.on_file_loaded)
         self.library_page.file_selected.connect(self.on_file_selected)
+        self.viewer_page.study_closed.connect(self.on_study_closed)
 
     def open_settings(self):
         """Open settings dialog"""
@@ -600,6 +601,10 @@ class MagicViewerApp(QMainWindow):
             self.library_page.dropEvent(event)
         else:
             event.ignore()
+
+    def on_study_closed(self):
+        """Return to library view when the viewer closes a study."""
+        self.switch_to_library()
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@ Volume Management Panel - Display and manage loaded 3D volumes
 """
 
 from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QFrame, QLabel, QTableWidget, 
+    QWidget, QVBoxLayout, QHBoxLayout, QFrame, QLabel,
     QTableWidgetItem, QPushButton, QTabWidget, QHeaderView, QAbstractItemView, QFileDialog, QSplitter,
     QTreeWidget, QTreeWidgetItem
 )
@@ -13,6 +13,8 @@ from PySide6.QtGui import QFont, QColor
 from datetime import datetime
 import os
 from pathlib import Path
+
+from .widgets import ClearableTableWidget
 
 
 class VolumesPanel(QFrame):
@@ -257,7 +259,7 @@ class VolumesPanel(QFrame):
     
     def _create_patients_tab(self):
         """Create patients table"""
-        table = QTableWidget()
+        table = ClearableTableWidget()
         table.setColumnCount(1)
         table.setHorizontalHeaderLabels(["Patient Name"])
         table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
@@ -270,7 +272,7 @@ class VolumesPanel(QFrame):
     
     def _create_studies_tab(self):
         """Create studies table - shows detailed study metadata"""
-        table = QTableWidget()
+        table = ClearableTableWidget()
         table.setColumnCount(5)
         table.setHorizontalHeaderLabels([
             "Study Description",
@@ -293,7 +295,7 @@ class VolumesPanel(QFrame):
     
     def _create_series_tab(self):
         """Create series/details table - shows series list"""
-        table = QTableWidget()
+        table = ClearableTableWidget()
         table.setColumnCount(6)
         table.setHorizontalHeaderLabels(["Series #", "Series Description", "Modality", "Size", "Count", "Date Added"])
         table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeToContents)
@@ -331,13 +333,28 @@ class VolumesPanel(QFrame):
         # Populate Patients column (always all patients)
         self._populate_patients_table()
         
-        # Re-enable signals and select first patient
+        # Re-enable signals
         self.patients_table.blockSignals(False)
-        
-        # Auto-select first patient if any exist
-        # Note: selectRow() emits itemSelectionChanged signal, which calls on_patient_selected()
-        if self.patients_table.rowCount() > 0:
-            self.patients_table.selectRow(0)
+
+        # Ensure no row is pre-selected; user chooses explicitly
+        self._clear_table_selection()
+
+    def _clear_table_selection(self):
+        """Clear selection across all hierarchical tables and reset state."""
+        self.patients_table.blockSignals(True)
+        self.studies_table.blockSignals(True)
+        self.series_table.blockSignals(True)
+
+        self.patients_table.clearSelection()
+        self.studies_table.clearSelection()
+        self.series_table.clearSelection()
+
+        self.patients_table.blockSignals(False)
+        self.studies_table.blockSignals(False)
+        self.series_table.blockSignals(False)
+
+        self.selected_patient = None
+        self.selected_study = None
     
     def _populate_patients_table(self):
         """Populate patients table with all unique patients"""
@@ -370,6 +387,9 @@ class VolumesPanel(QFrame):
         # Get selected patient
         selected = self.patients_table.selectedIndexes()
         if not selected:
+            self.studies_table.setRowCount(0)
+            self.series_table.setRowCount(0)
+            self.selected_patient = None
             return
         
         row = selected[0].row()
@@ -470,8 +490,9 @@ class VolumesPanel(QFrame):
             
             row += 1
 
-        if self.studies_table.rowCount() > 0:
-            self.studies_table.selectRow(0)
+        # Leave studies unselected until user clicks
+        self.studies_table.clearSelection()
+        self.series_table.clearSelection()
     
     def on_series_selected(self):
         """Handle series selection"""
@@ -494,12 +515,14 @@ class VolumesPanel(QFrame):
             selected_rows = self.studies_table.selectedIndexes()
             if not selected_rows:
                 self.series_table.setRowCount(0)
+                self.selected_study = None
                 return
 
             row = selected_rows[0].row()
             study_item = self.studies_table.item(row, 0)
             if not study_item:
                 self.series_table.setRowCount(0)
+                self.selected_study = None
                 return
 
             study_meta = study_item.data(Qt.UserRole + 1) or {}

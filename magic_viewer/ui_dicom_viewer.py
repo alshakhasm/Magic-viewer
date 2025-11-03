@@ -37,6 +37,7 @@ class DicomViewerUI(QWidget):
     
     # Signals
     load_dicom_requested = Signal(str)
+    study_closed = Signal()
     slice_changed = Signal(int, str)  # slice_number, plane
     window_level_changed = Signal(int, int)  # window, level
     bookmark_added = Signal(int, str)  # slice, description
@@ -112,7 +113,7 @@ class DicomViewerUI(QWidget):
         self.sidebar_modules["Navigator"] = navigator_widget
         self.module_stack_layout.addWidget(navigator_widget)
         self.navigator_module.series_activated.connect(self.on_navigator_series_selected)
-        self.navigator_module.load_from_library()
+        self.navigator_module.clear()
 
         # Window/Level Adjustment module
         wl_card = SpecKitCard("🎨 Window/Level")
@@ -166,9 +167,6 @@ class DicomViewerUI(QWidget):
 
         recent_btn = SpecKitButton("⏱️ Recent Files")
         file_layout.addWidget(recent_btn)
-
-        close_btn = SpecKitButton("❌ Close Study")
-        file_layout.addWidget(close_btn)
 
         file_card.layout.addLayout(file_layout)
         tools_module_layout.addWidget(file_card)
@@ -319,6 +317,11 @@ class DicomViewerUI(QWidget):
         toolbar_layout.addWidget(layout_grid)
         
         toolbar_layout.addSpacing(20)
+
+        close_btn = SpecKitButton("❌ Close Study")
+        close_btn.setToolTip("Close the active study and return to Library view")
+        close_btn.clicked.connect(self.on_close_study)
+        toolbar_layout.addWidget(close_btn)
 
         restart_btn = SpecKitButton("🔄 Restart")
         restart_btn.setToolTip("Restart Magic Viewer")
@@ -725,6 +728,62 @@ class DicomViewerUI(QWidget):
                 'series_description': '--'
             })
 
+    def on_close_study(self):
+        """Close the currently loaded study and reset the viewer workspace."""
+        if self.dicom_data is None:
+            self.log_status("ℹ️ No study is currently loaded.")
+            return
+
+        self.dicom_data = None
+        self.current_slice = 0
+
+        # Reset slice controls
+        self.slice_slider.blockSignals(True)
+        self.slice_slider.setMaximum(0)
+        self.slice_slider.setValue(0)
+        self.slice_slider.blockSignals(False)
+
+        self.slice_spinbox.blockSignals(True)
+        self.slice_spinbox.setMaximum(0)
+        self.slice_spinbox.setValue(0)
+        self.slice_spinbox.blockSignals(False)
+
+        # Restore placeholder text on canvases
+        placeholders = [
+            (self.d3_canvas, "3D Volume Rendering\n(VTK Canvas)"),
+            (self.axial_canvas, "Axial Slice\n(VTK Canvas)"),
+            (self.sag_canvas, "Sagittal Slice\n(VTK Canvas)"),
+            (self.cor_canvas, "Coronal Slice\n(VTK Canvas)"),
+        ]
+        for canvas, text in placeholders:
+            if canvas is None:
+                continue
+            canvas.clear()
+            canvas.setText(text)
+
+        for idx, canvas in enumerate(self.grid_canvases):
+            if canvas is None:
+                continue
+            canvas.clear()
+            canvas.setText(f"Slice {idx}")
+
+        # Reset info labels
+        self.pixel_value_label.setText("Pixel: --")
+        self.coordinate_label.setText("Position: (0, 0, 0)")
+        self.zoom_label.setText("Zoom: 100%")
+
+        self.update_patient_info({
+            'patient_name': 'Not loaded',
+            'patient_id': '--',
+            'study_date': '--',
+            'modality': '--',
+            'series_description': '--'
+        })
+
+        self.navigator_module.clear()
+        self.study_closed.emit()
+        self.log_status("📁 Closed study and cleared viewer.")
+
     def on_dicom_loaded(self, file_info):
         """Handle DICOM data loaded from library"""
         import numpy as np
@@ -754,14 +813,42 @@ class DicomViewerUI(QWidget):
         num_slices = self.dicom_data.shape[0]
         self.set_slice_range(num_slices)
         
-        # Update metadata
-        self.update_patient_info({
-            'patient_name': os.path.basename(os.path.dirname(path)),
-            'patient_id': '--',
-            'study_date': '--',
-            'modality': 'Medical Image',
-            'series_description': os.path.basename(path)
-        })
+        path_obj = Path(path)
+        patient_name = path_obj.parent.name or "Unknown Patient"
+        series_description = path_obj.stem or path_obj.name or "Series"
+        study_date = file_info.get('study_date') or '--'
+        modality_label = file_info.get('modality') or 'Medical Image'
+
+        patient_info = {
+            'patient_name': patient_name,
+            'patient_id': file_info.get('patient_id', '--'),
+            'study_date': study_date,
+            'modality': modality_label,
+            'series_description': series_description
+        }
+        self.update_patient_info(patient_info)
+
+        file_info['patient_name'] = patient_name
+        file_info['series_description'] = series_description
+        file_info['study_date'] = study_date
+        file_info['modality'] = modality_label
+        file_info['num_slices'] = num_slices
+
+        series_info = dict(file_info.get('series_info') or {})
+        series_info.setdefault('SeriesDescription', series_description)
+        series_info.setdefault('SeriesInstanceUID', file_info.get('series_uid'))
+        series_info.setdefault('StudyInstanceUID', file_info.get('study_uid'))
+        series_info.setdefault('StudyDescription', series_info.get('SeriesDescription', 'Study'))
+        series_info.setdefault('StudyDate', study_date)
+        series_info.setdefault('PatientName', patient_name)
+        series_info.setdefault('PatientID', patient_info['patient_id'])
+        series_info.setdefault('Modality', modality_label)
+        series_info['NumSlices'] = num_slices
+        file_info['series_info'] = series_info
+        file_info.setdefault('series_uid', series_info.get('SeriesInstanceUID'))
+        file_info.setdefault('study_uid', series_info.get('StudyInstanceUID'))
+        
+        self.navigator_module.show_loaded_series_from_file(file_info)
         
         # Render first slice in all canvases
         self.current_slice = 0
@@ -880,7 +967,10 @@ class DicomViewerUI(QWidget):
     
     def log_status(self, message):
         """Log status message to status bar"""
-        self.status_bar.showMessage(message, 3000)
+        if hasattr(self, "status_bar") and self.status_bar:
+            self.status_bar.showMessage(message, 3000)
+        else:
+            print(message)
     
     def set_layout_2d(self):
         """Switch to 2D layout (single slice plane)"""

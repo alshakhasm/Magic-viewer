@@ -81,7 +81,7 @@ def build_subject_hierarchy(records: Dict[str, Dict]) -> HierarchyNode:
                 "AddedOn": record.get("AddedOn", ""),
                 "path": record.get("path", ""),
             },
-            visible=False,
+            visible=record.get("visible", False),
         )
         study_node.add_child(series_node)
 

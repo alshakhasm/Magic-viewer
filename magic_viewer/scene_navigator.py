@@ -4,12 +4,13 @@ Displays and manages scene nodes (volumes, segmentations, transforms)
 """
 
 from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QTreeWidget, QTreeWidgetItem,
+    QWidget, QVBoxLayout, QHBoxLayout, QTreeWidgetItem,
     QPushButton, QHeaderView, QAbstractItemView, QMenu, QMessageBox
 )
 from PySide6.QtCore import Qt, Signal
 
 from magic_viewer.spec_kit_integration import SpecKitTheme, SpecKitButton
+from magic_viewer.widgets import ClearableTreeWidget
 
 
 class SceneNavigator(QWidget):
@@ -30,7 +31,7 @@ class SceneNavigator(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         
         # Scene tree
-        self.tree = QTreeWidget()
+        self.tree = ClearableTreeWidget()
         self.tree.setHeaderLabels(["Node", "Type", "Visibility"])
         self.tree.setColumnCount(3)
         self.tree.setMaximumHeight(250)

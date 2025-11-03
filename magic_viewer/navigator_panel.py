@@ -8,7 +8,6 @@ from PySide6.QtWidgets import (
     QWidget,
     QVBoxLayout,
     QHBoxLayout,
-    QTreeWidget,
     QTreeWidgetItem,
     QToolBar,
     QComboBox,
@@ -16,6 +15,7 @@ from PySide6.QtWidgets import (
 )
 
 from .navigator_model import HierarchyNode
+from .widgets import ClearableTreeWidget
 
 
 class NavigatorPanel(QWidget):
@@ -54,7 +54,7 @@ class NavigatorPanel(QWidget):
 
         layout.addWidget(toolbar)
 
-        self.tree = QTreeWidget()
+        self.tree = ClearableTreeWidget()
         self.tree.setColumnCount(2)
         self.tree.setHeaderLabels(["Name", "Type"])
         self.tree.setExpandsOnDoubleClick(False)

@@ -6,8 +6,7 @@ Contains UI pages for Data Loading and Library Management
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QListWidget,
     QListWidgetItem, QFileDialog, QProgressBar, QLineEdit, QComboBox,
-    QFrame, QScrollArea, QSpinBox, QDoubleSpinBox, QCheckBox, QTreeWidget,
-    QTreeWidgetItem
+    QFrame, QScrollArea, QSpinBox, QDoubleSpinBox, QCheckBox, QTreeWidgetItem
 )
 from PySide6.QtCore import Qt, Signal, QDir, QFileInfo
 from PySide6.QtGui import QFont, QIcon
@@ -16,6 +15,7 @@ import os
 from magic_viewer.spec_kit_integration import (
     SpecKitTheme, SpecKitButton, SpecKitLabel, SpecKitCard
 )
+from magic_viewer.widgets import ClearableTreeWidget
 
 
 class DataLoadingPage(QWidget):
@@ -453,7 +453,7 @@ class WorkspaceNavigator(QWidget):
         tree_card = SpecKitCard("Folders")
         tree_layout = QVBoxLayout()
         
-        self.tree = QTreeWidget()
+        self.tree = ClearableTreeWidget()
         self.tree.setHeaderLabels(["Name", "Type", "Size"])
         self.tree.setColumnCount(3)
         self.tree.setColumnWidth(0, 180)
